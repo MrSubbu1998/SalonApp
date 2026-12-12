@@ -1591,7 +1591,7 @@ function setSalonSeatLimit(newLimit) {
   syncAdminSeatDropdown();
 
   if (typeof showToast === 'function') {
-    showToast(`Stylist seat limit updated to ${clampedLimit} (Max ${MAX_ALLOWED_STYLIST_SEATS}), 'success');
+    showToast(`Stylist seat limit updated to ${clampedLimit} (Max ${MAX_ALLOWED_STYLIST_SEATS}).', 'success');
 
 function addNewStylistFromAdmin(stylistName, sharePercent = 35) {
   if (typeof state === 'undefined' || !state) return;
