@@ -1555,6 +1555,138 @@ loadState();
 switchRole('customer');
 startSalonLiveClock();
 });
+const MAX_ALLOWED_STYLIST_SEATS = 10;
+
+function syncAdminSeatDropdown() {
+  const selectEl = document.getElementById('admin-seat-limit-select');
+  if (!selectEl  typeof state === 'undefined'  !state) return;
+
+  const currentLimit = Math.min(
+    MAX_ALLOWED_STYLIST_SEATS,
+    Math.max(1, Number(state.saasConfig?.seatLimit || 3))
+  );
+  selectEl.value = String(currentLimit);
+}
+
+function setSalonSeatLimit(newLimit) {
+  if (typeof state === 'undefined' || !state) return;
+
+  const parsed = Number(newLimit);
+  if (Number.isNaN(parsed)) return;
+
+  const clampedLimit = Math.max(
+    1,
+    Math.min(MAX_ALLOWED_STYLIST_SEATS, Math.floor(parsed))
+  );
+
+  state.saasConfig = {
+    planTier: 'pro',
+    seatLimit: 3,
+    isActive: true,
+    ...(state.saasConfig || {}),
+    seatLimit: clampedLimit
+  };
+
+  if (typeof saveState === 'function') saveState();
+  if (typeof renderAll === 'function') renderAll();
+  syncAdminSeatDropdown();
+
+  if (typeof showToast === 'function') {
+    showToast(
+      Stylist seat limit updated to ${clampedLimit} (Max ${MAX_ALLOWED_STYLIST_SEATS}).,
+      'success'
+    );
+  }
+}
+
+function addNewStylistFromAdmin(stylistName, sharePercent = 35) {
+  if (typeof state === 'undefined' || !state) return;
+
+  const cleanName = String(stylistName || '').trim();
+  if (!cleanName) {
+    if (typeof showToast === 'function') {
+      showToast('Please enter a stylist name.', 'warning');
+    }
+    return;
+  }
+
+  if (!Array.isArray(state.stylists)) {
+    state.stylists = [];
+  }
+
+  state.saasConfig = {
+    planTier: 'pro',
+    seatLimit: 3,
+    isActive: true,
+    ...(state.saasConfig || {})
+  };
+
+  const seatLimit = Math.min(
+    MAX_ALLOWED_STYLIST_SEATS,
+    Math.max(1, Number(state.saasConfig.seatLimit || 3))
+  );
+  state.saasConfig.seatLimit = seatLimit;
+
+  if (state.stylists.length >= seatLimit) {
+    if (typeof showToast === 'function') {
+      showToast(
+        Seat limit reached (${state.stylists.
+		length}/${seatLimit}). Increase seat limit up to ${MAX_ALLOWED_STYLIST_SEATS} first.,
+        'warning'
+      );
+    }
+    return;
+  }
+
+  const parsedShare = Math.max(10, Math.min(80, Number(sharePercent) || 35));
+
+  state.stylists.push({
+    id: sty-${Date.now()},
+    name: cleanName,
+    role: 'Senior Grooming Stylist',
+    sharePercent: parsedShare,
+    commission: parsedShare,
+    earningsToday: 0,
+    cutsToday: 0,
+    active: true,
+    avatar: cleanName.slice(0, 2).toUpperCase()
+  });
+
+  if (typeof saveState === 'function') saveState();
+  if (typeof renderAll === 'function') renderAll();
+  syncAdminSeatDropdown();
+
+  if (typeof showToast === 'function') {
+    showToast(
+      Stylist "${cleanName}" added (${state.stylists.length}/${seatLimit} seats used).,
+      'success'
+    );
+  }
+}
+
+function handleAdminAddStylistForm(
+  inputId = 'admin-new-stylist-name',
+  shareId = 'admin-new-stylist-share'
+) {
+  const nameInput = document.getElementById(inputId);
+  const shareInput = document.getElementById(shareId);
+
+  const nameVal = nameInput ? nameInput.value : '';
+  const shareVal = shareInput ? shareInput.value : 35;
+
+  const prevCount = Array.isArray(state?.stylists) ? state.stylists.length : 0;
+  addNewStylistFromAdmin(nameVal, shareVal);
+  const nextCount = Array.isArray(state?.stylists) ? state.stylists.length : 0;
+
+  if (nextCount > prevCount && nameInput) {
+    nameInput.value = '';
+    nameInput.focus();
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  syncAdminSeatDropdown();
+});
 </script>
 </body>
 </html>
