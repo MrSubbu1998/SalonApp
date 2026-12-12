@@ -518,6 +518,53 @@ Apply Pro Tier (Full Access)
 </div>
 
 <!-- Buyer Permission & Limit Controls Grid -->
+<div id="admin-seat-stylist-panel" class="mt-4 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 space-y-4">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div>
+      <p class="text-sm font-semibold text-white">Stylist Seat Limit (Up to 10)</p>
+      <p class="text-xs text-zinc-400">Set how many stylist chairs this salon can activate.</p>
+    </div>
+    <select
+      id="admin-seat-limit-select"
+      onchange="setSalonSeatLimit(this.value)"
+      class="rounded-xl bg-zinc-800 border border-zinc-700 px-3 py-2 text-sm text-white"
+    >
+      <option value="3">3 Seats</option>
+      <option value="4">4 Seats</option>
+      <option value="5">5 Seats</option>
+      <option value="6">6 Seats</option>
+      <option value="7">7 Seats</option>
+      <option value="8">8 Seats</option>
+      <option value="9">9 Seats</option>
+      <option value="10" selected>10 Seats</option>
+    </select>
+  </div>
+
+  <div class="flex flex-col sm:flex-row gap-2">
+    <input
+      id="admin-new-stylist-name"
+      type="text"
+      placeholder="Enter new stylist name (e.g. Kabir Sharma)"
+      class="flex-1 rounded-xl bg-zinc-800 border border-zinc-700 px-3 py-2 text-sm text-white placeholder-zinc-500"
+    />
+    <input
+      id="admin-new-stylist-share"
+      type="number"
+      min="10"
+      max="80"
+      value="35"
+      placeholder="Share %"
+      class="w-full sm:w-24 rounded-xl bg-zinc-800 border border-zinc-700 px-3 py-2 text-sm text-white"
+    />
+    <button
+      type="button"
+      onclick="handleAdminAddStylistForm()"
+      class="rounded-xl bg-amber-500 hover:bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950"
+    >
+      + Add Stylist
+    </button>
+  </div>
+</div>
 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
 <!-- Toggle 1: Subscription Active Status -->
 <div class="glass-panel rounded-2xl p-6 flex items-start justify-between gap-4">
