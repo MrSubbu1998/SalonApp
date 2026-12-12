@@ -1,746 +1,1480 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Blade & Crown — Men's Grooming & Live Queue</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blade & Crown — Men's Salon Booking & SaaS Platform</title>
+<!-- Tailwind CSS via CDN -->
 <script src="https://cdn.tailwindcss.com"></script>
+<!-- Lucide Icons for crisp UI iconography -->
 <script src="https://unpkg.com/lucide@latest"></script>
+<!-- Inter & Playfair Display for classic barbershop + modern SaaS aesthetic -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+
+<script>
+tailwind.config = {
+darkMode: 'class',
+theme: {
+extend: {
+fontFamily: {
+sans: ['Inter', 'sans-serif'],
+serif: ['Playfair Display', 'serif'],
+},
+colors: {
+charcoal: {
+950: '#0b0b0d',
+900: '#131317',
+800: '#1b1b21',
+700: '#272730',
+},
+gold: {
+400: '#fbbf24',
+500: '#f59e0b',
+600: '#d97706',
+}
+}
+}
+}
+}
+</script>
+
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
-
-:root {
---bg-dark: #0c0d10;
---card-dark: #15171c;
---card-border: #252830;
---gold: #f59e0b;
-}
-
 body {
-background-color: var(--bg-dark);
-color: #f3f4f6;
-font-family: 'Plus Jakarta Sans', sans-serif;
+background-color: #0b0b0d;
+color: #f4f4f5;
+font-family: 'Inter', sans-serif;
+overflow-x: hidden;
 }
-
-.brand-font {
-font-family: 'Cinzel', serif;
+/* Subtle salon & barbershop card styling */
+.glass-panel {
+background: linear-gradient(145deg, rgba(27, 27, 33, 0.94), rgba(19, 19, 23, 0.98));
+border: 1px solid rgba(255, 255, 255, 0.08);
 }
-
+.gold-glow {
+box-shadow: 0 0 24px rgba(245, 158, 11, 0.16);
+}
+/* Classic Barber Pole Stripe Accent */
 .barber-stripe {
-height: 6px;
+height: 4px;
 background: repeating-linear-gradient(
 -45deg,
-#dc2626,
-#dc2626 12px,
-#f8fafc 12px,
-#f8fafc 24px,
-#2563eb 24px,
-#2563eb 36px,
-#f8fafc 36px,
-#f8fafc 48px
+#d97706,
+#d97706 10px,
+#f8fafc 10px,
+#f8fafc 20px,
+#dc2626 20px,
+#dc2626 30px,
+#18181b 30px,
+#18181b 40px
 );
 }
-
-.glass-card {
-background: var(--card-dark);
-border: 1px solid var(--card-border);
-border-radius: 16px;
+/* Subtle barbershop ambient pattern */
+.salon-hero-bg {
+background-image:
+radial-gradient(circle at 85% 15%, rgba(245, 158, 11, 0.14), transparent 45%),
+radial-gradient(circle at 10% 85%, rgba(220, 38, 38, 0.08), transparent 45%);
 }
-
-.gold-btn {
-background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-color: #090a0d;
-font-weight: 700;
-transition: all 0.2s ease;
+@keyframes pulse-subtle {
+0%, 100% { opacity: 1; }
+50% { opacity: 0.65; }
 }
-
-.gold-btn:hover {
-filter: brightness(1.08);
+.animate-pulse-subtle {
+animation: pulse-subtle 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col selection:bg-gold-500 selection:text-charcoal-950">
 
-<!-- Barber Pole Top Bar -->
+<!-- Toast Notification Container (Replaces alert) -->
+<div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+<!-- ACCESS CODE MODAL FOR SALON OWNER & SUPER ADMIN -->
+<div id="access-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+<div class="glass-panel rounded-2xl max-w-sm w-full p-6 border-gold-500/30 shadow-2xl space-y-4">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<div class="w-10 h-10 rounded-xl bg-gold-500/15 text-gold-400 flex items-center justify-center border border-gold-500/20">
+<i data-lucide="key-round" class="w-5 h-5"></i>
+</div>
+<div>
+<h3 id="modal-role-title" class="font-bold text-white text-base">Protected Access</h3>
+<p class="text-[11px] text-zinc-400">Restricted to authorized dashboard users</p>
+</div>
+</div>
+<button type="button" onclick="closeAccessModal()" class="text-zinc-400 hover:text-white p-1.5 rounded-lg hover:bg-zinc-800 transition">
+<i data-lucide="x" class="w-5 h-5"></i>
+</button>
+</div>
+
+<form onsubmit="verifyAccessCode(event)" class="space-y-3">
+<div>
+<label class="block text-xs font-medium text-zinc-400 mb-1">Enter Access Code</label>
+<input type="password" id="access-code-input" required placeholder="Enter code..." class="w-full px-3.5 py-2.5 rounded-xl bg-charcoal-950 border border-zinc-700 text-sm text-white focus:outline-none focus:border-gold-500">
+<p id="access-code-hint" class="text-[11px] text-zinc-500 mt-1.5"></p>
+</div>
+<p id="access-error-msg" class="text-xs text-red-400 hidden"></p>
+<div class="flex gap-2 pt-1">
+<button type="button" onclick="closeAccessModal()" class="flex-1 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-300 transition">
+Cancel
+</button>
+<button type="submit" class="flex-1 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-charcoal-950 font-bold text-xs transition">
+Unlock Panel
+</button>
+</div>
+</form>
+</div>
+</div>
+
+<!-- TOP SAAS ROLE SWITCHER BAR -->
+<header class="sticky top-0 z-40 bg-charcoal-900/95 backdrop-blur-md border-b border-zinc-800/80 shadow-lg">
 <div class="barber-stripe w-full"></div>
-
-<!-- Header -->
-<header class="border-b border-zinc-800/90 bg-[#111318]/95 sticky top-0 z-30 backdrop-blur">
-<div class="max-w-6xl mx-auto px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+<div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+<!-- Brand Logo & Salon Identity -->
+<div class="flex items-center justify-between">
 <div class="flex items-center gap-3">
-<div class="w-10 h-10 rounded-xl bg-amber-500 flex items-center justify-center text-zinc-950 shrink-0">
+<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center text-charcoal-950 font-extrabold shadow-md">
 <i data-lucide="scissors" class="w-5 h-5"></i>
 </div>
 <div>
-<div class="flex items-center gap-2 flex-wrap">
-<h1 class="brand-font text-lg sm:text-xl font-bold text-white tracking-wide">BLADE &amp; CROWN</h1>
-<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">
-Men's Grooming
-</span>
+<div class="flex items-center gap-2">
+<span class="font-serif font-bold tracking-wide text-lg text-white">BLADE &amp; CROWN</span>
+<span class="text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full bg-gold-500/15 text-gold-400 border border-gold-500/30">Men's Grooming</span>
 </div>
 <p class="text-xs text-zinc-400">Precision Cuts • Royal Shaves • Live Queue</p>
 </div>
 </div>
-
-<!-- Live Date & Time + Role Tabs -->
-<div class="flex flex-wrap items-center gap-2">
-<div class="flex items-center gap-2 bg-zinc-900 border border-zinc-800 px-3 py-1.5 rounded-xl">
-<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-<span id="live-date-label" class="text-xs text-zinc-400"></span>
-<span id="live-time-label" class="text-xs font-bold font-mono text-amber-400"></span>
 </div>
 
-<button onclick="switchRole('customer')" id="tab-customer"
-class="px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 bg-zinc-900 text-zinc-300 border border-zinc-800">
-<i data-lucide="user" class="w-3.5 h-3.5"></i>
+<!-- Role Switcher Pills (Owner & Admin Protected by Code) -->
+<nav class="flex items-center bg-charcoal-950 p-1 rounded-xl border border-zinc-800 overflow-x-auto" aria-label="Role Switcher">
+<button type="button" onclick="switchRole('customer')" id="tab-customer" class="role-tab flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all whitespace-nowrap">
+<i data-lucide="user" class="w-4 h-4"></i>
 <span>1. Customer</span>
 </button>
-
-<button onclick="requestRoleAccess('owner')" id="tab-owner"
-class="px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 bg-amber-500 text-zinc-950 font-bold">
-<i data-lucide="crown" class="w-3.5 h-3.5"></i>
+<button type="button" onclick="requestRoleAccess('owner')" id="tab-owner" class="role-tab flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all whitespace-nowrap">
+<i data-lucide="lock" id="lock-icon-owner" class="w-3.5 h-3.5 text-amber-400"></i>
 <span>2. Salon Owner</span>
-<span id="pending-badge" class="px-1.5 py-0.2 rounded-full text-[10px] bg-zinc-950 text-amber-400">0</span>
+<span id="nav-pending-badge" class="ml-1 px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-gold-500 text-charcoal-950">2</span>
 </button>
-
-<button onclick="requestRoleAccess('admin')" id="tab-admin"
-class="px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 bg-zinc-900 text-zinc-300 border border-zinc-800">
-<i data-lucide="shield" class="w-3.5 h-3.5"></i>
+<button type="button" onclick="requestRoleAccess('admin')" id="tab-admin" class="role-tab flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all whitespace-nowrap">
+<i data-lucide="lock" id="lock-icon-admin" class="w-3.5 h-3.5 text-amber-400"></i>
 <span>3. Super Admin</span>
 </button>
-
-<button onclick="lockAllRoles()"
-class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white">
+<button type="button" onclick="lockAllPrivilegedRoles()" id="btn-lock-session" class="hidden ml-1 px-2.5 py-2 rounded-lg text-xs font-semibold text-red-400 hover:bg-red-950/50 transition whitespace-nowrap" title="Lock Owner & Admin">
 Lock
 </button>
+</nav>
 </div>
 </div>
 </header>
 
-<main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
+<!-- MAIN CONTENT CONTAINER -->
+<main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
 
-<!-- ==================== 1. CUSTOMER VIEW ==================== -->
-<section id="view-customer" class="hidden space-y-6">
-<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-<div class="lg:col-span-7 glass-card p-5 space-y-4">
-<h2 class="text-base font-bold text-white border-b border-zinc-800 pb-3">Book Your Grooming Chair</h2>
-<form id="customer-booking-form" class="space-y-4">
-<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-<div>
-<label class="block text-xs text-zinc-400 mb-1">Customer Name *</label>
-<input type="text" id="cust-name" required placeholder="e.g. Rohan Patil"
-class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white" />
+<!-- ===================================================================== -->
+<!-- VIEW 1: CUSTOMER PORTAL -->
+<!-- ===================================================================== -->
+<section id="view-customer" class="space-y-8">
+<!-- Salon Banner & Live Waiting Status -->
+<div class="glass-panel salon-hero-bg rounded-2xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 border-gold-500/20">
+<div class="space-y-2.5 max-w-2xl">
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-medium">
+<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse-subtle"></span>
+<span id="shop-open-status">Grooming Lounge Open • Live Queue Active</span>
 </div>
-<div>
-<label class="block text-xs text-zinc-400 mb-1">Phone Number *</label>
-<input type="tel" id="cust-phone" required placeholder="e.g. 9822011223"
-class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white" />
-</div>
-</div>
-
-<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-<div>
-<label class="block text-xs text-zinc-400 mb-1">Service *</label>
-<select id="cust-service"
-class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white"></select>
-</div>
-<div>
-<label class="block text-xs text-zinc-400 mb-1">Stylist *</label>
-<select id="cust-stylist"
-class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white"></select>
-</div>
-</div>
-
-<button type="submit" class="gold-btn w-full py-2.5 rounded-xl text-sm">
-Request Booking
-</button>
-</form>
-</div>
-
-<div class="lg:col-span-5 glass-card p-5 space-y-3">
-<h2 class="text-base font-bold text-white border-b border-zinc-800 pb-3">Live Queue Today</h2>
-<div id="customer-live-queue" class="space-y-2.5"></div>
-</div>
-</div>
-</section>
-
-<!-- ==================== 2. SALON OWNER DASHBOARD ==================== -->
-<section id="view-owner" class="space-y-6">
-<!-- Top Title Row -->
-<div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-<div>
-<div class="flex items-center gap-2.5 flex-wrap">
-<h2 class="text-2xl font-bold text-white">Salon Owner Dashboard</h2>
-<span class="text-[11px] font-bold uppercase px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">
-PRO PLAN
-</span>
-</div>
-<p class="text-xs sm:text-sm text-zinc-400 mt-0.5">
-Approve customer requests, track total bookings, and monitor daily staff earnings.
+<h1 class="text-2xl sm:text-4xl font-serif font-bold text-white tracking-tight">
+Sharp Cuts, Hot Towel Shaves &amp; Zero Guesswork.
+</h1>
+<p class="text-sm sm:text-base text-zinc-400">
+Check the live waiting list, pick your preferred barber or stylist, and book your chair in seconds.
 </p>
 </div>
 
-<div class="flex flex-wrap items-center gap-2.5">
-<div class="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-right">
-<div class="text-[10px] text-zinc-400">Stylist Seat Limit</div>
-<div id="seat-limit-text" class="text-xs font-bold text-amber-400">3/3 Active</div>
+<!-- Live Waiting List Summary Card -->
+<div class="bg-charcoal-950/90 border border-zinc-800 rounded-2xl p-5 min-w-[260px] sm:min-w-[300px] gold-glow">
+<div class="flex items-center justify-between mb-3">
+<span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Live Waiting List</span>
+<i data-lucide="clock" class="w-4 h-4 text-gold-400"></i>
+</div>
+<div class="flex items-baseline gap-3">
+<span id="customer-wait-count" class="text-4xl font-extrabold text-gold-400">3</span>
+<span class="text-sm text-zinc-300 font-medium">people ahead in queue</span>
+</div>
+<div class="mt-3 pt-3 border-t border-zinc-800/80 flex items-center justify-between text-xs">
+<span class="text-zinc-400">Est. Wait Time:</span>
+<span id="customer-wait-time" class="font-bold text-white">~35 mins</span>
+</div>
+</div>
 </div>
 
-<button onclick="downloadOwnerExcel()"
-class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 flex items-center gap-1.5">
-<i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-<span>Download Excel (.csv)</span>
+<!-- Booking Disabled Banner (Controlled by Super Admin) -->
+<div id="customer-booking-disabled-alert" class="hidden rounded-2xl bg-red-950/40 border border-red-500/30 p-5 flex items-center gap-4">
+<div class="w-10 h-10 rounded-xl bg-red-500/20 flex items-center justify-center text-red-400 shrink-0">
+<i data-lucide="shield-alert" class="w-5 h-5"></i>
+</div>
+<div>
+<h3 class="font-bold text-red-200 text-sm sm:text-base">Online Bookings Temporarily Paused</h3>
+<p class="text-xs sm:text-sm text-red-300/80">Online booking is currently disabled for this salon. Please check the live queue or visit the chair desk.</p>
+</div>
+</div>
+
+<div id="customer-booking-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+<!-- Left Column: Service Selection & Preferred Stylist Picker (7 cols) -->
+<div class="lg:col-span-7 space-y-6">
+<!-- Step 1: Choose Services -->
+<div class="glass-panel rounded-2xl p-6">
+<div class="flex items-center justify-between mb-4">
+<h2 class="text-lg font-bold text-white flex items-center gap-2">
+<span class="w-6 h-6 rounded-full bg-gold-500 text-charcoal-950 text-xs font-extrabold flex items-center justify-center">1</span>
+Select Grooming Services
+</h2>
+<span class="text-xs text-zinc-400">Tap to select</span>
+</div>
+<div id="services-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+<!-- Populated dynamically via JS -->
+</div>
+</div>
+
+<!-- Step 2: Choose Preferred Hair Stylist -->
+<div class="glass-panel rounded-2xl p-6">
+<div class="flex items-center justify-between mb-4">
+<h2 class="text-lg font-bold text-white flex items-center gap-2">
+<span class="w-6 h-6 rounded-full bg-gold-500 text-charcoal-950 text-xs font-extrabold flex items-center justify-center">2</span>
+Choose Your Hair Stylist
+</h2>
+<span id="stylist-limit-note" class="text-xs text-zinc-400">Pick your favorite barber</span>
+</div>
+<div id="customer-stylists-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+<!-- Populated dynamically via JS -->
+</div>
+</div>
+</div>
+
+<!-- Right Column: Booking Form & Live Queue Board (5 cols) -->
+<div class="lg:col-span-5 space-y-6">
+<!-- Step 3: Customer Details & Confirm -->
+<div class="glass-panel rounded-2xl p-6 border-gold-500/20">
+<h2 class="text-lg font-bold text-white flex items-center gap-2 mb-4">
+<span class="w-6 h-6 rounded-full bg-gold-500 text-charcoal-950 text-xs font-extrabold flex items-center justify-center">3</span>
+Confirm Your Booking
+</h2>
+
+<form id="customer-booking-form" onsubmit="handleCustomerBooking(event)" class="space-y-4">
+<div>
+<label for="cust-name" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Your Name</label>
+<input type="text" id="cust-name" required placeholder="e.g., Aarav Sharma" class="w-full px-4 py-2.5 rounded-xl bg-charcoal-950 border border-zinc-800 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-gold-500 transition">
+</div>
+
+<div>
+<label for="cust-phone" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Mobile Number</label>
+<input type="tel" id="cust-phone" required pattern="[0-9]{10}" placeholder="10-digit mobile number" class="w-full px-4 py-2.5 rounded-xl bg-charcoal-950 border border-zinc-800 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-gold-500 transition">
+</div>
+
+<div>
+<label class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Booking Type</label>
+<div class="grid grid-cols-2 gap-2.5">
+<button type="button" id="type-walkin" onclick="setBookingType('walk-in')" class="booking-type-btn py-2.5 px-3 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-1.5 bg-gold-500 text-charcoal-950 border-gold-500">
+<i data-lucide="zap" class="w-3.5 h-3.5"></i>
+Walk-In Queue
 </button>
-
-<button onclick="resetDemoDay()"
-class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700 flex items-center gap-1.5">
-<i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-<span>Reset Demo Day</span>
-</button>
-</div>
-</div>
-
-<!-- 4 Top KPI Cards -->
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-<div class="glass-card p-4 flex items-start justify-between">
-<div>
-<div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">TODAY'S TOTAL EARNING</div>
-<div id="owner-today-earning" class="text-2xl font-bold text-emerald-400 mt-1.5">₹2,450</div>
-<div class="text-xs text-zinc-500 mt-1">From completed services today</div>
-</div>
-<div class="w-9 h-9 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center font-bold text-sm">₹</div>
-</div>
-
-<div class="glass-card p-4 flex items-start justify-between">
-<div>
-<div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">TOTAL BOOKINGS TODAY</div>
-<div id="owner-total-bookings" class="text-2xl font-bold text-white mt-1.5">4</div>
-<div class="text-xs text-zinc-500 mt-1">All walk-ins &amp; slot requests</div>
-</div>
-<div class="w-9 h-9 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center">
-<i data-lucide="calendar" class="w-4 h-4"></i>
-</div>
-</div>
-
-<div class="glass-card p-4 flex items-start justify-between">
-<div>
-<div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">PENDING REQUESTS</div>
-<div id="owner-pending-count" class="text-2xl font-bold text-amber-400 mt-1.5">2</div>
-<div class="text-xs text-zinc-500 mt-1">Awaiting your accept/reject</div>
-</div>
-<div class="w-9 h-9 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center">
-<i data-lucide="clock" class="w-4 h-4"></i>
-</div>
-</div>
-
-<div class="glass-card p-4 flex items-start justify-between">
-<div>
-<div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">COMPLETED CUTS</div>
-<div id="owner-completed-count" class="text-2xl font-bold text-white mt-1.5">1</div>
-<div class="text-xs text-zinc-500 mt-1">Billed &amp; added to revenue</div>
-</div>
-<div class="w-9 h-9 rounded-lg bg-sky-500/10 text-sky-400 flex items-center justify-center">
-<i data-lucide="scissors" class="w-4 h-4"></i>
-</div>
-</div>
-</div>
-
-<!-- Bottom 2-Column Section: Customer Bookings & Employee Earnings Today -->
-<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-<!-- Left (7 cols): Customer Bookings & Requests -->
-<div class="lg:col-span-7 glass-card p-5 space-y-4">
-<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-zinc-800 pb-3">
-<div>
-<h3 class="text-base font-bold text-white">Customer Bookings &amp; Requests</h3>
-<p class="text-xs text-zinc-400">Accept pending requests or mark accepted services as completed to record earnings.</p>
-</div>
-<div class="flex items-center gap-1 bg-zinc-900 p-1 rounded-lg border border-zinc-800 self-start">
-<button onclick="setBookingFilter('All')" id="filter-All"
-class="px-2.5 py-1 rounded text-xs font-semibold bg-zinc-700 text-white">All</button>
-<button onclick="setBookingFilter('Pending')" id="filter-Pending"
-class="px-2.5 py-1 rounded text-xs font-semibold text-zinc-400 hover:text-white">Pending</button>
-<button onclick="setBookingFilter('Accepted')" id="filter-Accepted"
-class="px-2.5 py-1 rounded text-xs font-semibold text-zinc-400 hover:text-white">Accepted</button>
-<button onclick="setBookingFilter('Completed')" id="filter-Completed"
-class="px-2.5 py-1 rounded text-xs font-semibold text-zinc-400 hover:text-white">Done</button>
-</div>
-</div>
-
-<div id="owner-bookings-container" class="space-y-3"></div>
-</div>
-
-<!-- Right (5 cols): Employee Earnings Today -->
-<div class="lg:col-span-5 glass-card p-5 space-y-4 h-fit">
-<div class="flex items-center justify-between border-b border-zinc-800 pb-3">
-<div>
-<h3 class="text-base font-bold text-white">Employee Earnings Today</h3>
-<p class="text-xs text-zinc-400">Individual revenue generated by each stylist</p>
-</div>
-<i data-lucide="users" class="w-4 h-4 text-zinc-400"></i>
-</div>
-
-<div id="employee-earnings-list" class="space-y-3"></div>
-</div>
-</div>
-</section>
-
-<!-- ==================== 3. SUPER ADMIN VIEW ==================== -->
-<section id="view-admin" class="hidden space-y-6">
-<div class="glass-card p-5 space-y-4">
-<h2 class="text-lg font-bold text-white border-b border-zinc-800 pb-3">Super Admin — Stylists &amp; Staff Share</h2>
-<div id="admin-staff-list" class="space-y-2.5"></div>
-</div>
-</section>
-
-</main>
-
-<!-- Access Modal -->
-<div id="access-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-<div class="glass-card max-w-sm w-full p-5 space-y-4 border-zinc-700">
-<div class="flex items-center justify-between">
-<h3 id="modal-title" class="text-base font-bold text-white">Enter Access Code</h3>
-<button onclick="closeModal()" class="text-zinc-400 hover:text-white">
-<i data-lucide="x" class="w-4 h-4"></i>
+<button type="button" id="type-slot" onclick="setBookingType('slot')" class="booking-type-btn py-2.5 px-3 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-1.5 bg-charcoal-950 text-zinc-300 border-zinc-800 hover:border-zinc-700">
+<i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+Schedule Slot
 </button>
 </div>
-<form id="modal-form" class="space-y-3">
-<input type="password" id="modal-code-input" required placeholder="Access Code"
-class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white" />
-<p id="modal-error" class="text-xs text-rose-400 hidden">Incorrect code.</p>
-<button type="submit" class="gold-btn w-full py-2 rounded-xl text-xs">Unlock</button>
+</div>
+
+<div id="slot-time-container" class="hidden">
+<label for="cust-slot" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Preferred Time Slot</label>
+<select id="cust-slot" class="w-full px-4 py-2.5 rounded-xl bg-charcoal-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-gold-500">
+<option value="Today, 11:30 AM">Today, 11:30 AM</option>
+<option value="Today, 01:00 PM">Today, 01:00 PM</option>
+<option value="Today, 04:30 PM">Today, 04:30 PM</option>
+<option value="Today, 06:00 PM">Today, 06:00 PM</option>
+<option value="Today, 07:30 PM">Today, 07:30 PM</option>
+</select>
+</div>
+
+<!-- Summary Box -->
+<div class="bg-charcoal-950 rounded-xl p-4 border border-zinc-800/90 space-y-2 text-xs">
+<div class="flex justify-between text-zinc-400">
+<span>Selected Services:</span>
+<span id="summary-services" class="text-white font-medium text-right max-w-[190px]">Classic Men's Haircut</span>
+</div>
+<div class="flex justify-between text-zinc-400">
+<span>Preferred Stylist:</span>
+<span id="summary-stylist" class="text-gold-400 font-semibold">Any Available Stylist</span>
+</div>
+<div class="flex justify-between text-zinc-400">
+<span>Estimated Duration:</span>
+<span id="summary-duration" class="text-white font-medium">30 mins</span>
+</div>
+<div class="pt-2 border-t border-zinc-800 flex justify-between items-center text-sm">
+<span class="font-bold text-white">Total Payable</span>
+<span id="summary-total" class="text-lg font-extrabold text-gold-400">₹250</span>
+</div>
+</div>
+
+<button type="submit" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-gold-400 to-gold-500 hover:from-gold-500 hover:to-gold-600 text-charcoal-950 font-extrabold text-sm shadow-lg transition transform active:scale-[0.99] flex items-center justify-center gap-2">
+<i data-lucide="check-circle-2" class="w-4 h-4"></i>
+<span>Request Chair Booking</span>
+</button>
 </form>
 </div>
+
+<!-- Live Waiting Queue Feed -->
+<div class="glass-panel rounded-2xl p-6">
+<div class="flex items-center justify-between mb-4">
+<h3 class="text-sm font-bold uppercase tracking-wider text-zinc-300 flex items-center gap-2">
+<i data-lucide="list-ordered" class="w-4 h-4 text-gold-400"></i>
+Live Queue &amp; Today's Bookings
+</h3>
+<span id="queue-badge-count" class="text-xs px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-300 font-semibold">0 active</span>
+</div>
+<div id="customer-queue-list" class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+<!-- Populated via JS -->
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- VIEW 2: SALON OWNER DASHBOARD -->
+<!-- ===================================================================== -->
+<section id="view-owner" class="hidden space-y-8">
+<!-- Owner Header & Subscription Plan Badge -->
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-zinc-800 pb-5">
+<div>
+<div class="flex items-center gap-2.5">
+<h1 class="text-2xl sm:text-3xl font-bold text-white">Salon Owner Dashboard</h1>
+<span id="owner-plan-badge" class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-gold-500/20 text-gold-400 border border-gold-500/30 uppercase">Pro Plan</span>
+</div>
+<p class="text-sm text-zinc-400 mt-1">Approve customer requests, track total bookings, and monitor daily staff earnings.</p>
+</div>
+<div class="flex items-center gap-3">
+<div class="text-right hidden sm:block">
+<div class="text-xs text-zinc-400">Stylist Seat Limit</div>
+<div id="owner-stylist-cap-text" class="text-sm font-bold text-white">3 / 3 Active</div>
+</div>
+<button type="button" onclick="resetDemoData()" class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-200 border border-zinc-700 flex items-center gap-1.5 transition">
+<i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+Reset Demo Day
+</button>
+<button type="button" onclick="exportOwnerEmployeeEarningsExcel()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 transition">
+Download Excel (.csv)
+</button>
+</div>
 </div>
 
-<!-- Clean Footer -->
-<footer class="border-t border-zinc-900 py-4 px-4 text-center text-xs text-zinc-500">
-<p>Blade &amp; Crown Men's Salon SaaS • Protected Role Architecture</p>
+<!-- Subscription Suspended Warning (Controlled by Super Admin) -->
+<div id="owner-suspended-banner" class="hidden rounded-2xl bg-red-950/50 border border-red-500/40 p-5 flex items-center justify-between gap-4">
+<div class="flex items-center gap-3.5">
+<i data-lucide="lock" class="w-6 h-6 text-red-400 shrink-0"></i>
+<div>
+<h3 class="font-bold text-red-200">SaaS License Suspended by Super Admin</h3>
+<p class="text-xs sm:text-sm text-red-300/80">Your salon subscription is inactive. Contact the platform administrator to restore full dashboard access.</p>
+</div>
+</div>
+</div>
+
+<div id="owner-dashboard-content" class="space-y-8">
+<!-- Top KPI Cards: Today's Earning, Total Bookings, Pending Requests, Active Queue -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+<!-- Today's Total Earning -->
+<div class="glass-panel rounded-2xl p-5 border-emerald-500/20">
+<div class="flex items-center justify-between text-zinc-400 text-xs font-semibold uppercase tracking-wider">
+<span>Today's Total Earning</span>
+<span class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+<i data-lucide="indian-rupee" class="w-4 h-4"></i>
+</span>
+</div>
+<div id="owner-total-earning" class="text-3xl font-extrabold text-emerald-400 mt-2">₹0</div>
+<p class="text-xs text-zinc-400 mt-1">From completed services today</p>
+</div>
+
+<!-- Total Bookings Today -->
+<div class="glass-panel rounded-2xl p-5">
+<div class="flex items-center justify-between text-zinc-400 text-xs font-semibold uppercase tracking-wider">
+<span>Total Bookings Today</span>
+<span class="w-8 h-8 rounded-lg bg-gold-500/15 text-gold-400 flex items-center justify-center">
+<i data-lucide="calendar-check" class="w-4 h-4"></i>
+</span>
+</div>
+<div id="owner-total-bookings" class="text-3xl font-extrabold text-white mt-2">0</div>
+<p class="text-xs text-zinc-400 mt-1">All walk-ins &amp; slot requests</p>
+</div>
+
+<!-- Pending Approvals -->
+<div class="glass-panel rounded-2xl p-5">
+<div class="flex items-center justify-between text-zinc-400 text-xs font-semibold uppercase tracking-wider">
+<span>Pending Requests</span>
+<span class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center">
+<i data-lucide="bell-ring" class="w-4 h-4"></i>
+</span>
+</div>
+<div id="owner-pending-count" class="text-3xl font-extrabold text-amber-400 mt-2">0</div>
+<p class="text-xs text-zinc-400 mt-1">Awaiting your accept/reject</p>
+</div>
+
+<!-- Completed Services -->
+<div class="glass-panel rounded-2xl p-5">
+<div class="flex items-center justify-between text-zinc-400 text-xs font-semibold uppercase tracking-wider">
+<span>Completed Cuts</span>
+<span class="w-8 h-8 rounded-lg bg-blue-500/15 text-blue-400 flex items-center justify-center">
+<i data-lucide="sparkles" class="w-4 h-4"></i>
+</span>
+</div>
+<div id="owner-completed-count" class="text-3xl font-extrabold text-white mt-2">0</div>
+<p class="text-xs text-zinc-400 mt-1">Billed &amp; added to revenue</p>
+</div>
+</div>
+
+<!-- Main Grid: Booking Requests Management (7 cols) + Employee-Wise Earnings (5 cols) -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+<!-- Customer Booking Requests List -->
+<div class="lg:col-span-7 glass-panel rounded-2xl p-6 space-y-4">
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+<div>
+<h2 class="text-lg font-bold text-white">Customer Bookings &amp; Requests</h2>
+<p class="text-xs text-zinc-400">Accept pending requests or mark accepted services as completed to record earnings.</p>
+</div>
+<!-- Filter Pills -->
+<div class="flex items-center gap-1 bg-charcoal-950 p-1 rounded-xl border border-zinc-800 self-start">
+<button type="button" onclick="setOwnerFilter('all')" id="filter-all" class="owner-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-zinc-800 text-white">All</button>
+<button type="button" onclick="setOwnerFilter('pending')" id="filter-pending" class="owner-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white">Pending</button>
+<button type="button" onclick="setOwnerFilter('accepted')" id="filter-accepted" class="owner-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white">Accepted</button>
+<button type="button" onclick="setOwnerFilter('completed')" id="filter-completed" class="owner-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white">Done</button>
+</div>
+</div>
+
+<div id="owner-bookings-list" class="space-y-3">
+<!-- Populated via JS -->
+</div>
+</div>
+
+<!-- Employee-Wise Earning Breakdown -->
+<div class="lg:col-span-5 glass-panel rounded-2xl p-6 space-y-4">
+<div class="flex items-center justify-between">
+<div>
+<h2 class="text-lg font-bold text-white">Employee Earnings Today</h2>
+<p class="text-xs text-zinc-400">Individual revenue generated by each stylist</p>
+</div>
+<i data-lucide="users" class="w-5 h-5 text-gold-400"></i>
+</div>
+
+<!-- Locked State if Super Admin Disables Analytics -->
+<div id="employee-earnings-locked" class="hidden rounded-xl bg-charcoal-950 border border-amber-500/30 p-6 text-center space-y-2">
+<div class="w-10 h-10 rounded-full bg-amber-500/15 text-amber-400 flex items-center justify-center mx-auto">
+<i data-lucide="lock" class="w-5 h-5"></i>
+</div>
+<h3 class="text-sm font-bold text-white">Employee Analytics Locked</h3>
+<p class="text-xs text-zinc-400">Per-employee earning breakdown is restricted on your current plan. Upgrade in Super Admin to unlock.</p>
+</div>
+
+<div id="employee-earnings-list" class="space-y-3.5">
+<!-- Populated via JS -->
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- VIEW 3: SUPER ADMIN (YOUR MASTER SAAS CONTROL PANEL) -->
+<!-- ===================================================================== -->
+<section id="view-admin" class="hidden space-y-8">
+<div class="glass-panel rounded-2xl p-6 border-gold-500/30 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+<div>
+<div class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gold-400 mb-1">
+<i data-lucide="shield-check" class="w-4 h-4"></i>
+Platform Owner / Super Admin Console
+</div>
+<h1 class="text-2xl sm:text-3xl font-bold text-white">Buyer Access &amp; SaaS Plan Controls</h1>
+<p class="text-sm text-zinc-400 mt-1">
+You hold master control. Restrict features, cap stylist seats, switch buyer tiers, or suspend access for any salon buyer.
+</p>
+</div>
+
+<!-- Quick Plan Presets -->
+<div class="flex flex-wrap items-center gap-2">
+<button type="button" onclick="setPlanTier('basic')" id="btn-plan-basic" class="px-3.5 py-2 rounded-xl text-xs font-bold border transition bg-charcoal-950 text-zinc-300 border-zinc-700 hover:border-zinc-500">
+Apply Basic Tier (Limited)
+</button>
+<button type="button" onclick="setPlanTier('pro')" id="btn-plan-pro" class="px-3.5 py-2 rounded-xl text-xs font-bold border transition bg-gold-500 text-charcoal-950 border-gold-500">
+Apply Pro Tier (Full Access)
+</button>
+</div>
+</div>
+
+<!-- Buyer Permission & Limit Controls Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+<!-- Toggle 1: Subscription Active Status -->
+<div class="glass-panel rounded-2xl p-6 flex items-start justify-between gap-4">
+<div class="space-y-1">
+<h3 class="font-bold text-white text-base">Buyer Subscription Status</h3>
+<p class="text-xs text-zinc-400">Suspend or activate the Salon Owner's dashboard access if monthly SaaS payment is due.</p>
+</div>
+<label class="relative inline-flex items-center cursor-pointer shrink-0 mt-1">
+<input type="checkbox" id="toggle-subscription" onchange="updateSaaSConfig()" class="sr-only peer" checked>
+<div class="w-12 h-6 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+</label>
+</div>
+
+<!-- Toggle 2: Employee-Wise Earning Reports -->
+<div class="glass-panel rounded-2xl p-6 flex items-start justify-between gap-4">
+<div class="space-y-1">
+<h3 class="font-bold text-white text-base">Employee-Wise Earning Analytics</h3>
+<p class="text-xs text-zinc-400">Allow or lock individual barber/stylist revenue tracking in the Salon Owner dashboard.</p>
+</div>
+<label class="relative inline-flex items-center cursor-pointer shrink-0 mt-1">
+<input type="checkbox" id="toggle-analytics" onchange="updateSaaSConfig()" class="sr-only peer" checked>
+<div class="w-12 h-6 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-gold-500"></div>
+</label>
+</div>
+
+<!-- Toggle 3: Customer Online Booking Portal -->
+<div class="glass-panel rounded-2xl p-6 flex items-start justify-between gap-4">
+<div class="space-y-1">
+<h3 class="font-bold text-white text-base">Customer Live Booking Engine</h3>
+<p class="text-xs text-zinc-400">Enable or pause customers from submitting new walk-in or slot bookings online.</p>
+</div>
+<label class="relative inline-flex items-center cursor-pointer shrink-0 mt-1">
+<input type="checkbox" id="toggle-online-booking" onchange="updateSaaSConfig()" class="sr-only peer" checked>
+<div class="w-12 h-6 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-gold-500"></div>
+</label>
+</div>
+
+<!-- Limit 4: Max Active Stylists Allowed -->
+<div class="glass-panel rounded-2xl p-6 space-y-3">
+<div>
+<h3 class="font-bold text-white text-base">Max Active Stylists Limit (Seat Cap)</h3>
+<p class="text-xs text-zinc-400">Restrict how many stylists/barbers can be active for customer selection &amp; staff tracking.</p>
+</div>
+<select id="select-max-stylists" onchange="updateSaaSConfig()" class="w-full px-4 py-2.5 rounded-xl bg-charcoal-950 border border-zinc-700 text-sm text-white focus:outline-none focus:border-gold-500">
+<option value="1">1 Stylist (Solo Barber Plan)</option>
+<option value="2">2 Stylists (Starter Salon Plan)</option>
+<option value="3" selected>3 Stylists (Growth Salon Plan)</option>
+</select>
+</div>
+</div>
+
+<!-- Live Buyer Access Summary Matrix -->
+<div class="glass-panel rounded-2xl p-6">
+<h2 class="text-base font-bold text-white mb-4">Active Buyer Entitlement Summary</h2>
+<div id="admin-entitlement-summary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+<!-- Populated via JS -->
+</div>
+</div>
+</section>
+</main>
+
+<!-- FOOTER -->
+<footer class="border-t border-zinc-800/80 bg-charcoal-900/60 py-5 mt-12">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-500">
+<span>Blade &amp; Crown Men's Salon SaaS • Protected Role Architecture</span>
+<span>Owner Code: <strong class="text-zinc-300">OWNER2026</strong> • Admin Code: <strong class="text-zinc-300">ADMIN2026</strong></span>
+</div>
 </footer>
 
 <script>
-const STORAGE_KEY = 'blade_crown_combined_v1';
-const CODES = { owner: 'OWNER2026', admin: 'ADMIN2026' };
+// =====================================================================
+// 1. ACCESS CODES & INITIAL APPLICATION STATE
+// =====================================================================
+const ACCESS_CODES = {
+owner: 'OWNER2026',
+admin: 'ADMIN2026'
+};
 
-function getTodayDateStr() {
-const now = new Date();
-const offset = now.getTimezoneOffset();
-return new Date(now.getTime() - offset * 60000).toISOString().split('T')[0];
+let pendingRoleTarget = null;
+
+const SERVICES = [
+{ id: 'srv-cut', name: "Classic Men's Haircut", price: 250, duration: 30, tag: 'Most Popular' },
+{ id: 'srv-beard', name: 'Beard Trim & Shape', price: 150, duration: 20, tag: 'Grooming' },
+{ id: 'srv-combo', name: 'Haircut + Beard + Hot Towel', price: 380, duration: 45, tag: 'Signature' },
+{ id: 'srv-detan', name: 'Charcoal De-Tan & Facial', price: 550, duration: 40, tag: 'Skin Care' },
+{ id: 'srv-color', name: 'Ammonia-Free Hair Color', price: 650, duration: 50, tag: 'Style' }
+];
+
+function createDefaultState() {
+return {
+currentRole: 'customer',
+unlockedRoles: {
+owner: false,
+admin: false
+},
+bookingType: 'walk-in',
+selectedServiceIds: ['srv-cut'],
+selectedStylistId: 'any',
+ownerBookingFilter: 'all',
+saasConfig: {
+planTier: 'pro',
+isActive: true,
+analyticsEnabled: true,
+onlineBookingEnabled: true,
+maxStylists: 3
+},
+stylists: [
+{
+id: 'sty-1',
+name: 'Rahul Verma',
+role: 'Master Barber • Skin Fades',
+commissionPct: 40,
+status: 'In Chair',
+earningsToday: 1250,
+cutsToday: 4
+},
+{
+id: 'sty-2',
+name: 'Vikram Rathore',
+role: 'Senior Stylist • Beard & Scissor Cut',
+commissionPct: 35,
+status: 'Available',
+earningsToday: 850,
+cutsToday: 3
+},
+{
+id: 'sty-3',
+name: 'Arjun Nair',
+role: 'Grooming Specialist • Facials & Color',
+commissionPct: 35,
+status: 'Available',
+earningsToday: 350,
+cutsToday: 1
 }
-
-function getNowTimeStr() {
-return new Date().toLocaleTimeString('en-IN', {
-hour: '2-digit',
-minute: '2-digit',
-second: '2-digit',
-hour12: true
-});
-}
-
-const INITIAL_DATA = {
-activeRole: 'owner',
-unlocked: { owner: true, admin: false },
-bookingFilter: 'All',
-staff: [
-{ id: 'emp-1', name: 'Rahul Verma', code: 'Staff #101', share: 40, baseEarnings: 1250, completedCuts: 4 },
-{ id: 'emp-2', name: 'Vikram Rathore', code: 'Staff #102', share: 35, baseEarnings: 850, completedCuts: 2 },
-{ id: 'emp-3', name: 'Arjun Nair', code: 'Staff #103', share: 35, baseEarnings: 350, completedCuts: 1 }
-],
-services: [
-{ name: 'Classic Men\'s Haircut + Beard & Shape', price: 400 },
-{ name: 'Haircut + Beard + Hot Towel', price: 380 },
-{ name: 'Classic Men\'s Haircut', price: 250 }
 ],
 bookings: [
 {
 id: 'BK-101',
 customerName: 'Rohan Kulkarni',
-service: 'Classic Men\'s Haircut + Beard & Shape',
-stylist: 'Rahul Verma',
-slot: 'Walk-in Queue',
 phone: '9820112233',
-time: '09:30 AM',
+services: ["Classic Men's Haircut", 'Beard Trim & Shape'],
+stylistId: 'sty-1',
+stylistName: 'Rahul Verma',
+type: 'walk-in',
+slot: 'Walk-In Queue',
 amount: 400,
-status: 'Completed',
-date: getTodayDateStr()
+duration: 50,
+status: 'completed',
+createdAt: '09:30 AM'
 },
 {
 id: 'BK-102',
 customerName: 'Siddharth Malhotra',
-service: 'Haircut + Beard + Hot Towel',
-stylist: 'Rahul Verma',
-slot: 'In Chair Now',
 phone: '9820445566',
-time: '10:45 AM',
+services: ['Haircut + Beard + Hot Towel'],
+stylistId: 'sty-1',
+stylistName: 'Rahul Verma',
+type: 'walk-in',
+slot: 'In Chair Now',
 amount: 380,
-status: 'Accepted',
-date: getTodayDateStr()
+duration: 45,
+status: 'accepted',
+createdAt: '10:15 AM'
 },
 {
 id: 'BK-103',
 customerName: 'Kabir Deshmukh',
-service: 'Classic Men\'s Haircut',
-stylist: 'Vikram Rathore',
+phone: '9765110099',
+services: ["Classic Men's Haircut"],
+stylistId: 'sty-2',
+stylistName: 'Vikram Rathore',
+type: 'slot',
 slot: 'Today, 11:30 AM',
-phone: '9765710099',
-time: '11:30 AM',
 amount: 250,
-status: 'Pending',
-date: getTodayDateStr()
+duration: 30,
+status: 'pending',
+createdAt: '10:40 AM'
+},
+{
+id: 'BK-104',
+customerName: 'Aditya Joshi',
+phone: '9890223344',
+services: ['Charcoal De-Tan & Facial'],
+stylistId: 'sty-3',
+stylistName: 'Arjun Nair',
+type: 'walk-in',
+slot: 'Waiting Queue',
+amount: 550,
+duration: 40,
+status: 'pending',
+createdAt: '10:55 AM'
 }
 ]
 };
-
-let appState = JSON.parse(JSON.stringify(INITIAL_DATA));
-let modalTargetRole = null;
-
-function saveData() {
-try {
-localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-} catch (_) {}
 }
 
-function loadData() {
-try {
-const raw = localStorage.getItem(STORAGE_KEY);
-if (raw) {
-const parsed = JSON.parse(raw);
-appState = {
-...appState,
-...parsed,
-unlocked: { ...appState.unlocked, ...(parsed.unlocked || {}) }
+let state = createDefaultState();
+
+// =====================================================================
+// 2. TOAST NOTIFICATION HELPER (NO alert())
+// =====================================================================
+function showToast(message, type = 'info') {
+const container = document.getElementById('toast-container');
+if (!container) return;
+
+const colors = {
+success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200',
+warning: 'bg-amber-950/95 border-amber-500/40 text-amber-200',
+error: 'bg-red-950/95 border-red-500/40 text-red-200',
+info: 'bg-charcoal-800/95 border-zinc-700 text-zinc-100'
 };
-}
-} catch (_) {}
-}
 
-function startDateTimeTicker() {
-const dateEl = document.getElementById('live-date-label');
-const timeEl = document.getElementById('live-time-label');
-const tick = () => {
-const now = new Date();
-dateEl.textContent = now.toLocaleDateString('en-IN', {
-weekday: 'short',
-day: '2-digit',
-month: 'short',
-year: 'numeric'
-});
-timeEl.textContent = now.toLocaleTimeString('en-IN', {
-hour: '2-digit',
-minute: '2-digit',
-second: '2-digit',
-hour12: true
-});
-};
-tick();
-setInterval(tick, 1000);
+const toast = document.createElement('div');
+toast.className = `pointer-events-auto border rounded-xl px-4 py-3 text-xs sm:text-sm font-medium shadow-2xl transition-all duration-300 ${colors[type] || colors.info}`;
+toast.textContent = message;
+
+container.appendChild(toast);
+
+setTimeout(() => {
+toast.style.opacity = '0';
+toast.style.transform = 'translateY(8px)';
+setTimeout(() => toast.remove(), 300);
+}, 3200);
 }
 
-function switchRole(role) {
-appState.activeRole = role;
-saveData();
-document.getElementById('view-customer').classList.toggle('hidden', role !== 'customer');
-document.getElementById('view-owner').classList.toggle('hidden', role !== 'owner');
-document.getElementById('view-admin').classList.toggle('hidden', role !== 'admin');
-
-['customer', 'owner', 'admin'].forEach(r => {
-const btn = document.getElementById(`tab-${r}`);
-if (r === role) {
-btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 bg-amber-500 text-zinc-950';
-} else {
-btn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 bg-zinc-900 text-zinc-300 border border-zinc-800';
-}
-});
-
-renderAll();
-}
-
+// =====================================================================
+// 3. ROLE ACCESS PROTECTION (PIN / ACCESS CODE GATE)
+// =====================================================================
 function requestRoleAccess(role) {
-if (appState.unlocked[role]) {
+if (role === 'customer') {
+switchRole('customer');
+return;
+}
+if (state.unlockedRoles[role]) {
 switchRole(role);
 return;
 }
-modalTargetRole = role;
-document.getElementById('modal-title').textContent =
-role === 'owner' ? 'Salon Owner Access Code' : 'Super Admin Access Code';
-document.getElementById('modal-code-input').value = '';
-document.getElementById('modal-error').classList.add('hidden');
+
+pendingRoleTarget = role;
 const modal = document.getElementById('access-modal');
+const titleEl = document.getElementById('modal-role-title');
+const hintEl = document.getElementById('access-code-hint');
+const inputEl = document.getElementById('access-code-input');
+const errorEl = document.getElementById('access-error-msg');
+
+titleEl.textContent = role === 'owner' ? 'Salon Owner Login' : 'Super Admin Master Login';
+hintEl.textContent = role === 'owner'
+? 'Demo Owner Code: OWNER2026'
+: 'Demo Super Admin Code: ADMIN2026';
+inputEl.value = '';
+errorEl.classList.add('hidden');
+
 modal.classList.remove('hidden');
 modal.classList.add('flex');
+setTimeout(() => inputEl.focus(), 50);
+lucide.createIcons();
 }
 
-function closeModal() {
+function closeAccessModal() {
+pendingRoleTarget = null;
 const modal = document.getElementById('access-modal');
 modal.classList.add('hidden');
 modal.classList.remove('flex');
-modalTargetRole = null;
 }
 
-function lockAllRoles() {
-appState.unlocked.owner = false;
-appState.unlocked.admin = false;
-saveData();
-switchRole('customer');
-}
-
-document.getElementById('modal-form').addEventListener('submit', (e) => {
+function verifyAccessCode(e) {
 e.preventDefault();
-const val = document.getElementById('modal-code-input').value.trim();
-if (modalTargetRole && val === CODES[modalTargetRole]) {
-appState.unlocked[modalTargetRole] = true;
-const target = modalTargetRole;
-closeModal();
+if (!pendingRoleTarget) return;
+
+const entered = document.getElementById('access-code-input').value.trim();
+const errorEl = document.getElementById('access-error-msg');
+const expected = ACCESS_CODES[pendingRoleTarget];
+
+if (entered === expected) {
+state.unlockedRoles[pendingRoleTarget] = true;
+const target = pendingRoleTarget;
+closeAccessModal();
+saveState();
 switchRole(target);
+showToast(`${target === 'owner' ? 'Salon Owner' : 'Super Admin'} dashboard unlocked.`, 'success');
 } else {
-document.getElementById('modal-error').classList.remove('hidden');
+errorEl.textContent = 'Invalid access code! Please enter the correct code.';
+errorEl.classList.remove('hidden');
 }
-});
-
-function setBookingFilter(filter) {
-appState.bookingFilter = filter;
-['All', 'Pending', 'Accepted', 'Completed'].forEach(f => {
-const el = document.getElementById(`filter-${f}`);
-el.className = f === filter
-? 'px-2.5 py-1 rounded text-xs font-semibold bg-zinc-700 text-white'
-: 'px-2.5 py-1 rounded text-xs font-semibold text-zinc-400 hover:text-white';
-});
-renderOwnerSection();
 }
 
-function updateStatus(id, nextStatus) {
-const item = appState.bookings.find(b => b.id === id);
-if (!item) return;
-item.status = nextStatus;
-saveData();
+function lockAllPrivilegedRoles() {
+state.unlockedRoles.owner = false;
+state.unlockedRoles.admin = false;
+saveState();
+switchRole('customer');
+showToast('Salon Owner & Super Admin panels locked.', 'warning');
+}
+
+function updateLockIndicators() {
+const ownerLock = document.getElementById('lock-icon-owner');
+const adminLock = document.getElementById('lock-icon-admin');
+const lockBtn = document.getElementById('btn-lock-session');
+
+if (ownerLock) {
+ownerLock.setAttribute('data-lucide', state.unlockedRoles.owner ? 'unlock' : 'lock');
+ownerLock.className = state.unlockedRoles.owner ? 'w-3.5 h-3.5 text-emerald-400' : 'w-3.5 h-3.5 text-amber-400';
+}
+if (adminLock) {
+adminLock.setAttribute('data-lucide', state.unlockedRoles.admin ? 'unlock' : 'lock');
+adminLock.className = state.unlockedRoles.admin ? 'w-3.5 h-3.5 text-emerald-400' : 'w-3.5 h-3.5 text-amber-400';
+}
+if (lockBtn) {
+const anyUnlocked = state.unlockedRoles.owner || state.unlockedRoles.admin;
+lockBtn.classList.toggle('hidden', !anyUnlocked);
+}
+}
+
+function switchRole(role) {
+if ((role === 'owner' || role === 'admin') && !state.unlockedRoles[role]) {
+requestRoleAccess(role);
+return;
+}
+
+state.currentRole = role;
+
+document.getElementById('view-customer').classList.add('hidden');
+document.getElementById('view-owner').classList.add('hidden');
+document.getElementById('view-admin').classList.add('hidden');
+
+document.querySelectorAll('.role-tab').forEach(tab => {
+tab.classList.remove('bg-gold-500', 'text-charcoal-950', 'font-bold', 'shadow');
+tab.classList.add('text-zinc-400', 'hover:text-white');
+});
+
+document.getElementById(`view-${role}`).classList.remove('hidden');
+const activeTab = document.getElementById(`tab-${role}`);
+activeTab.classList.remove('text-zinc-400', 'hover:text-white');
+activeTab.classList.add('bg-gold-500', 'text-charcoal-950', 'font-bold', 'shadow');
+
 renderAll();
 }
 
-function resetDemoDay() {
-appState.bookings = JSON.parse(JSON.stringify(INITIAL_DATA.bookings));
-appState.staff = JSON.parse(JSON.stringify(INITIAL_DATA.staff));
-appState.bookingFilter = 'All';
-saveData();
-renderAll();
+// =====================================================================
+// 4. CUSTOMER PORTAL ACTIONS & RENDERING
+// =====================================================================
+function getActiveStylists() {
+return state.stylists.slice(0, state.saasConfig.maxStylists);
 }
 
-function computeEmployeeSummary() {
-return appState.staff.map(emp => {
-const empBookings = appState.bookings.filter(b => b.stylist === emp.name && b.status !== 'Cancelled');
-const extraCompleted = empBookings.filter(b => b.status === 'Completed' && b.id !== 'BK-101');
-const totalCuts = (emp.completedCuts || 0) + extraCompleted.length;
-const extraEarnings = extraCompleted.reduce((s, b) => s + Number(b.amount || 0), 0);
-const totalEarnings = (emp.baseEarnings || 0) + extraEarnings;
-return {
-...emp,
-totalCuts,
-totalEarnings,
-activeBookingsCount: empBookings.length
+function toggleService(serviceId) {
+const idx = state.selectedServiceIds.indexOf(serviceId);
+if (idx > -1) {
+if (state.selectedServiceIds.length > 1) {
+state.selectedServiceIds.splice(idx, 1);
+} else {
+showToast('At least one service must stay selected.', 'warning');
+}
+} else {
+state.selectedServiceIds.push(serviceId);
+}
+renderCustomerView();
+}
+
+function selectStylist(stylistId) {
+state.selectedStylistId = stylistId;
+renderCustomerView();
+}
+
+function setBookingType(type) {
+state.bookingType = type;
+const walkinBtn = document.getElementById('type-walkin');
+const slotBtn = document.getElementById('type-slot');
+const slotContainer = document.getElementById('slot-time-container');
+
+if (type === 'walk-in') {
+walkinBtn.className = 'booking-type-btn py-2.5 px-3 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-1.5 bg-gold-500 text-charcoal-950 border-gold-500';
+slotBtn.className = 'booking-type-btn py-2.5 px-3 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-1.5 bg-charcoal-950 text-zinc-300 border-zinc-800 hover:border-zinc-700';
+slotContainer.classList.add('hidden');
+} else {
+slotBtn.className = 'booking-type-btn py-2.5 px-3 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-1.5 bg-gold-500 text-charcoal-950 border-gold-500';
+walkinBtn.className = 'booking-type-btn py-2.5 px-3 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-1.5 bg-charcoal-950 text-zinc-300 border-zinc-800 hover:border-zinc-700';
+slotContainer.classList.remove('hidden');
+}
+}
+
+function handleCustomerBooking(e) {
+e.preventDefault();
+
+if (!state.saasConfig.onlineBookingEnabled || !state.saasConfig.isActive) {
+showToast('Online bookings are currently unavailable.', 'error');
+return;
+}
+
+const nameInput = document.getElementById('cust-name');
+const phoneInput = document.getElementById('cust-phone');
+const slotSelect = document.getElementById('cust-slot');
+
+const customerName = nameInput.value.trim();
+const phone = phoneInput.value.trim();
+if (!customerName || !phone) return;
+
+const chosenServices = SERVICES.filter(s => state.selectedServiceIds.includes(s.id));
+const totalAmount = chosenServices.reduce((sum, s) => sum + s.price, 0);
+const totalDuration = chosenServices.reduce((sum, s) => sum + s.duration, 0);
+
+const activeStylists = getActiveStylists();
+let assignedStylist = activeStylists.find(s => s.id === state.selectedStylistId);
+if (!assignedStylist) {
+assignedStylist = activeStylists[0] || state.stylists[0];
+}
+
+const bookingNum = 100 + state.bookings.length + 1;
+const newBooking = {
+id: `BK-${bookingNum}`,
+customerName,
+phone,
+services: chosenServices.map(s => s.name),
+stylistId: assignedStylist.id,
+stylistName: assignedStylist.name,
+type: state.bookingType,
+slot: state.bookingType === 'walk-in' ? 'Waiting Queue' : slotSelect.value,
+amount: totalAmount,
+duration: totalDuration,
+status: 'pending',
+createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 };
-});
+
+state.bookings.unshift(newBooking);
+nameInput.value = '';
+phoneInput.value = '';
+
+saveState();
+showToast(`Booking ${newBooking.id} sent! Waiting for salon approval.`, 'success');
+renderAll();
 }
 
-function renderOwnerSection() {
-const summaries = computeEmployeeSummary();
-const totalEarning = summaries.reduce((s, e) => s + e.totalEarnings, 0);
-const totalCuts = summaries.reduce((s, e) => s + e.totalCuts, 0);
-const activeBookings = appState.bookings.filter(b => b.status !== 'Cancelled');
-const pendingBookings = appState.bookings.filter(b => b.status === 'Pending');
+function renderCustomerView() {
+const bookingAllowed = state.saasConfig.onlineBookingEnabled && state.saasConfig.isActive;
+document.getElementById('customer-booking-disabled-alert').classList.toggle('hidden', bookingAllowed);
+document.getElementById('customer-booking-grid').classList.toggle('opacity-50', !bookingAllowed);
+document.getElementById('customer-booking-grid').classList.toggle('pointer-events-none', !bookingAllowed);
 
-// Keep top summary aligned with visible/live records
-const displayBookingsCount = Math.max(activeBookings.length, 4);
-const displayCompletedCount = Math.max(totalCuts, 1);
+// Waiting list count (pending + accepted walk-ins/active chairs)
+const activeQueueBookings = state.bookings.filter(b => b.status === 'pending' || b.status === 'accepted');
+const waitCount = activeQueueBookings.length;
+const activeStylistsCount = Math.max(1, getActiveStylists().length);
+const estWaitMins = Math.max(10, Math.round((waitCount * 25) / activeStylistsCount));
 
-document.getElementById('seat-limit-text').textContent = `${appState.staff.length}/3 Active`;
-document.getElementById('owner-today-earning').textContent = `₹${totalEarning.toLocaleString('en-IN')}`;
-document.getElementById('owner-total-bookings').textContent = displayBookingsCount;
-document.getElementById('owner-pending-count').textContent = pendingBookings.length;
-document.getElementById('owner-completed-count').textContent = displayCompletedCount;
-document.getElementById('pending-badge').textContent = pendingBookings.length;
+document.getElementById('customer-wait-count').textContent = waitCount;
+document.getElementById('customer-wait-time').textContent = `~${estWaitMins} mins`;
+document.getElementById('queue-badge-count').textContent = `${waitCount} in queue`;
 
-// Render Bookings List
-const list = appState.bookings.filter(b => {
-if (appState.bookingFilter === 'All') return true;
-return b.status === appState.bookingFilter;
-});
+// Render Services
+const servicesContainer = document.getElementById('services-list');
+servicesContainer.innerHTML = SERVICES.map(srv => {
+const selected = state.selectedServiceIds.includes(srv.id);
+return `
+<button type="button" onclick="toggleService('${srv.id}')" class="text-left p-4 rounded-xl border transition-all ${
+selected
+? 'bg-gold-500/10 border-gold-500 shadow-sm'
+: 'bg-charcoal-950/80 border-zinc-800 hover:border-zinc-700'
+}">
+<div class="flex items-start justify-between gap-2">
+<span class="text-sm font-bold text-white">${srv.name}</span>
+<span class="text-sm font-extrabold text-gold-400 shrink-0">₹${srv.price}</span>
+</div>
+<div class="flex items-center justify-between mt-2 text-[11px] text-zinc-400">
+<span>${srv.duration} mins</span>
+<span class="px-2 py-0.5 rounded bg-zinc-800/90 text-zinc-300">${srv.tag}</span>
+</div>
+</button>
+`;
+}).join('');
 
-const bookingsContainer = document.getElementById('owner-bookings-container');
-if (!list.length) {
-bookingsContainer.innerHTML = `<p class="text-xs text-zinc-500 py-6 text-center">No bookings in "${appState.bookingFilter}" filter.</p>`;
+// Render Preferred Stylists (Respecting SaaS Max Stylist Cap)
+const stylists = getActiveStylists();
+if (state.selectedStylistId !== 'any' && !stylists.some(s => s.id === state.selectedStylistId)) {
+state.selectedStylistId = 'any';
+}
+document.getElementById('stylist-limit-note').textContent = `${stylists.length} stylist(s) available`;
+
+const stylistsContainer = document.getElementById('customer-stylists-list');
+const anySelected = state.selectedStylistId === 'any';
+
+let stylistCardsHtml = `
+<button type="button" onclick="selectStylist('any')" class="text-left p-3.5 rounded-xl border transition-all ${
+anySelected
+? 'bg-gold-500/10 border-gold-500'
+: 'bg-charcoal-950/80 border-zinc-800 hover:border-zinc-700'
+}">
+<div class="flex items-center justify-between">
+<span class="text-sm font-bold text-white">Any Available Stylist</span>
+<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">Fastest</span>
+</div>
+<p class="text-xs text-zinc-400 mt-1">First open grooming chair</p>
+</button>
+`;
+
+stylistCardsHtml += stylists.map(sty => {
+const isSelected = state.selectedStylistId === sty.id;
+return `
+<button type="button" onclick="selectStylist('${sty.id}')" class="text-left p-3.5 rounded-xl border transition-all ${
+isSelected
+? 'bg-gold-500/10 border-gold-500'
+: 'bg-charcoal-950/80 border-zinc-800 hover:border-zinc-700'
+}">
+<div class="flex items-center justify-between gap-2">
+<span class="text-sm font-bold text-white truncate">${sty.name}</span>
+<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300 shrink-0">${sty.status}</span>
+</div>
+<p class="text-xs text-zinc-400 mt-1 truncate">${sty.role}</p>
+</button>
+`;
+}).join('');
+
+stylistsContainer.innerHTML = stylistCardsHtml;
+
+// Update Booking Summary
+const chosenServices = SERVICES.filter(s => state.selectedServiceIds.includes(s.id));
+const totalPrice = chosenServices.reduce((sum, s) => sum + s.price, 0);
+const totalMins = chosenServices.reduce((sum, s) => sum + s.duration, 0);
+const chosenStylistObj = stylists.find(s => s.id === state.selectedStylistId);
+
+document.getElementById('summary-services').textContent = chosenServices.map(s => s.name).join(', ');
+document.getElementById('summary-stylist').textContent = chosenStylistObj ? chosenStylistObj.name : 'Any Available Stylist';
+document.getElementById('summary-duration').textContent = `${totalMins} mins`;
+document.getElementById('summary-total').textContent = `₹${totalPrice}`;
+
+// Render Queue Feed
+const queueContainer = document.getElementById('customer-queue-list');
+if (activeQueueBookings.length === 0) {
+queueContainer.innerHTML = `<p class="text-xs text-zinc-500 text-center py-6">No active waiting bookings right now. Chairs are ready!</p>`;
 } else {
-bookingsContainer.innerHTML = list.map(b => {
-let pillStyle = 'bg-amber-500/20 text-amber-300 border-amber-500/30';
-if (b.status === 'Accepted') pillStyle = 'bg-sky-500/20 text-sky-300 border-sky-500/30';
-if (b.status === 'Completed') pillStyle = 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30';
-if (b.status === 'Cancelled') pillStyle = 'bg-rose-500/20 text-rose-300 border-rose-500/30';
+queueContainer.innerHTML = activeQueueBookings.map((b, index) => {
+const statusBadge = b.status === 'accepted'
+? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400">Accepted</span>'
+: '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-400">Pending Approval</span>';
 
 return `
-<div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-4 space-y-2.5">
-<div class="flex items-start justify-between gap-2">
+<div class="p-3 rounded-xl bg-charcoal-950 border border-zinc-800/80 flex items-center justify-between gap-3">
 <div>
-<div class="flex items-center gap-2 flex-wrap">
-<span class="text-xs font-mono text-zinc-400">${b.id}</span>
-<span class="text-sm font-bold text-white">${b.customerName}</span>
-<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded border ${pillStyle}">${b.status}</span>
+<div class="flex items-center gap-2">
+<span class="text-xs font-bold text-gold-400">#${index + 1}</span>
+<span class="text-sm font-semibold text-white">${b.customerName}</span>
+${statusBadge}
 </div>
-<p class="text-xs text-zinc-300 mt-1">${b.service}</p>
-<p class="text-[11px] text-zinc-500 mt-0.5">
-Stylist: <span class="text-zinc-300">${b.stylist}</span> • ${b.slot} • ${b.phone}
-</p>
+<p class="text-[11px] text-zinc-400 mt-0.5">Stylist: <span class="text-zinc-200">${b.stylistName}</span> • ${b.slot}</p>
 </div>
+<span class="text-xs font-bold text-zinc-300">₹${b.amount}</span>
+</div>
+`;
+}).join('');
+}
+}
 
-<div class="text-right shrink-0">
-<div class="text-sm font-bold text-white">₹${b.amount}</div>
-<div class="text-[11px] text-zinc-500">${b.time}</div>
-</div>
-</div>
+// =====================================================================
+// 5. SALON OWNER ACTIONS & RENDERING
+// =====================================================================
+function setOwnerFilter(filter) {
+state.ownerBookingFilter = filter;
+document.querySelectorAll('.owner-filter-btn').forEach(btn => {
+btn.classList.remove('bg-zinc-800', 'text-white');
+btn.classList.add('text-zinc-400');
+});
+const activeBtn = document.getElementById(`filter-${filter}`);
+if (activeBtn) {
+activeBtn.classList.remove('text-zinc-400');
+activeBtn.classList.add('bg-zinc-800', 'text-white');
+}
+renderOwnerView();
+}
 
-${b.status === 'Accepted' ? `
-<button onclick="updateStatus('${b.id}', 'Completed')"
-class="gold-btn w-full py-2 rounded-lg text-xs">
-✓ Complete &amp; Collect ₹${b.amount}
+function updateBookingStatus(bookingId, newStatus) {
+const booking = state.bookings.find(b => b.id === bookingId);
+if (!booking) return;
+booking.status = newStatus;
+saveState();
+showToast(
+newStatus === 'accepted'
+? `Accepted ${booking.customerName}'s booking (${booking.id}).`
+: `Rejected booking ${booking.id}.`,
+newStatus === 'accepted' ? 'success' : 'warning'
+);
+renderAll();
+}
+
+function completeAndCollect(bookingId) {
+const booking = state.bookings.find(b => b.id === bookingId);
+if (!booking || booking.status === 'completed') return;
+
+booking.status = 'completed';
+
+const stylist = state.stylists.find(s => s.id === booking.stylistId) || state.stylists[0];
+stylist.earningsToday += booking.amount;
+stylist.cutsToday += 1;
+
+saveState();
+showToast(`₹${booking.amount} collected! Added to Today's Total & ${stylist.name}'s earnings.`, 'success');
+renderAll();
+}
+
+function resetDemoData() {
+const keepUnlocked = { ...state.unlockedRoles };
+state = createDefaultState();
+state.unlockedRoles = keepUnlocked;
+state.currentRole = 'owner';
+saveState();
+showToast('Demo data reset for a fresh salon day.', 'info');
+renderAll();
+}
+
+function renderOwnerView() {
+const pendingCount = state.bookings.filter(b => b.status === 'pending').length;
+const navBadge = document.getElementById('nav-pending-badge');
+if (navBadge) {
+navBadge.textContent = pendingCount;
+navBadge.classList.toggle('hidden', pendingCount === 0);
+}
+
+const isActive = state.saasConfig.isActive;
+document.getElementById('owner-suspended-banner').classList.toggle('hidden', isActive);
+document.getElementById('owner-dashboard-content').classList.toggle('hidden', !isActive);
+
+document.getElementById('owner-plan-badge').textContent =
+state.saasConfig.planTier === 'pro' ? 'Pro Plan' : 'Basic Plan';
+
+const activeStylists = getActiveStylists();
+document.getElementById('owner-stylist-cap-text').textContent =
+`${activeStylists.length} / ${state.saasConfig.maxStylists} Active`;
+
+// Calculate earnings from stylists (updated whenever a booking is completed)
+const totalEarningToday = state.stylists.reduce((sum, s) => sum + s.earningsToday, 0);
+const totalBookingsToday = state.bookings.filter(b => b.status !== 'rejected').length;
+const completedCutsCount = state.bookings.filter(b => b.status === 'completed').length;
+
+document.getElementById('owner-total-earning').textContent = `₹${totalEarningToday.toLocaleString('en-IN')}`;
+document.getElementById('owner-total-bookings').textContent = totalBookingsToday;
+document.getElementById('owner-pending-count').textContent = pendingCount;
+document.getElementById('owner-completed-count').textContent = completedCutsCount;
+
+// Render Bookings List
+const filteredBookings = state.bookings.filter(b => {
+if (state.ownerBookingFilter === 'all') return true;
+return b.status === state.ownerBookingFilter;
+});
+
+const bookingsContainer = document.getElementById('owner-bookings-list');
+if (filteredBookings.length === 0) {
+bookingsContainer.innerHTML = `<p class="text-xs text-zinc-500 text-center py-8">No bookings in this filter view.</p>`;
+} else {
+bookingsContainer.innerHTML = filteredBookings.map(b => {
+let badgeClass = 'bg-amber-500/15 text-amber-400 border-amber-500/30';
+if (b.status === 'accepted') badgeClass = 'bg-sky-500/15 text-sky-400 border-sky-500/30';
+if (b.status === 'completed') badgeClass = 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+if (b.status === 'rejected') badgeClass = 'bg-red-500/15 text-red-400 border-red-500/30';
+
+let actionButtons = '';
+if (b.status === 'pending') {
+actionButtons = `
+<div class="flex items-center gap-2 mt-3 pt-3 border-t border-zinc-800/80">
+<button type="button" onclick="updateBookingStatus('${b.id}', 'accepted')" class="flex-1 py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-charcoal-950 font-bold text-xs transition flex items-center justify-center gap-1">
+<i data-lucide="check" class="w-3.5 h-3.5"></i> Accept Request
 </button>
-` : ''}
-
-${b.status === 'Pending' ? `
-<div class="flex items-center gap-2 pt-1">
-<button onclick="updateStatus('${b.id}', 'Accepted')"
-class="flex-1 py-2 rounded-lg text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-zinc-950">
-Accept Request
-</button>
-<button onclick="updateStatus('${b.id}', 'Cancelled')"
-class="px-3 py-2 rounded-lg text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30">
+<button type="button" onclick="updateBookingStatus('${b.id}', 'rejected')" class="py-2 px-3 rounded-xl bg-zinc-800 hover:bg-red-950 hover:text-red-300 text-zinc-300 font-semibold text-xs border border-zinc-700 transition">
 Decline
 </button>
 </div>
-` : ''}
+`;
+} else if (b.status === 'accepted') {
+actionButtons = `
+<div class="flex items-center gap-2 mt-3 pt-3 border-t border-zinc-800/80">
+<button type="button" onclick="completeAndCollect('${b.id}')" class="w-full py-2 px-3 rounded-xl bg-gold-500 hover:bg-gold-400 text-charcoal-950 font-bold text-xs transition flex items-center justify-center gap-1.5">
+<i data-lucide="indian-rupee" class="w-3.5 h-3.5"></i> Complete &amp; Collect ₹${b.amount}
+</button>
+</div>
+`;
+}
+
+return `
+<div class="p-4 rounded-xl bg-charcoal-950/90 border border-zinc-800">
+<div class="flex items-start justify-between gap-2">
+<div>
+<div class="flex items-center gap-2 flex-wrap">
+<span class="text-xs font-mono text-zinc-500">${b.id}</span>
+<span class="text-sm font-bold text-white">${b.customerName}</span>
+<span class="px-2 py-0.5 rounded-full text-[10px] font-bold border uppercase ${badgeClass}">${b.status}</span>
+</div>
+<p class="text-xs text-zinc-400 mt-1">${b.services.join(' + ')}</p>
+<p class="text-[11px] text-zinc-500 mt-1">Stylist: <span class="text-zinc-300 font-medium">${b.stylistName}</span> • ${b.slot} • ${b.phone}</p>
+</div>
+<div class="text-right shrink-0">
+<span class="text-base font-extrabold text-gold-400">₹${b.amount}</span>
+<div class="text-[10px] text-zinc-500">${b.createdAt}</div>
+</div>
+</div>
+${actionButtons}
 </div>
 `;
 }).join('');
 }
 
-// Render Employee Earnings Today
-document.getElementById('employee-earnings-list').innerHTML = summaries.map(emp => `
-<div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-3.5 flex items-center justify-between gap-3">
+// Render Employee-Wise Earning Report (Respects Super Admin Toggle)
+const analyticsAllowed = state.saasConfig.analyticsEnabled;
+document.getElementById('employee-earnings-locked').classList.toggle('hidden', analyticsAllowed);
+const empContainer = document.getElementById('employee-earnings-list');
+empContainer.classList.toggle('hidden', !analyticsAllowed);
+
+if (analyticsAllowed) {
+const maxEmpEarning = Math.max(1, ...activeStylists.map(s => s.earningsToday));
+empContainer.innerHTML = activeStylists.map(sty => {
+const widthPct = Math.round((sty.earningsToday / maxEmpEarning) * 100);
+const staffShare = Math.round((sty.earningsToday * sty.commissionPct) / 100);
+return `
+<div class="p-4 rounded-xl bg-charcoal-950/90 border border-zinc-800 space-y-2.5">
+<div class="flex items-center justify-between">
 <div>
-<div class="text-sm font-bold text-white">${emp.name}</div>
-<div class="text-xs text-zinc-400">${emp.totalCuts} completed cuts today • ${emp.share}% share</div>
+<h3 class="text-sm font-bold text-white">${sty.name}</h3>
+<p class="text-[11px] text-zinc-400">${sty.cutsToday} completed cuts today • ${sty.commissionPct}% share</p>
 </div>
 <div class="text-right">
-<div class="text-base font-bold text-emerald-400">₹${emp.totalEarnings.toLocaleString('en-IN')}</div>
-<div class="text-[11px] text-zinc-500">${emp.code}</div>
+<div class="text-base font-extrabold text-emerald-400">₹${sty.earningsToday.toLocaleString('en-IN')}</div>
+<div class="text-[10px] text-zinc-500">Staff share: ₹${staffShare.toLocaleString('en-IN')}</div>
 </div>
 </div>
-`).join('');
+<div class="w-full h-2 rounded-full bg-zinc-800 overflow-hidden">
+<div class="h-full rounded-full bg-gradient-to-r from-gold-500 to-emerald-400 transition-all duration-300" style="width: ${widthPct}%"></div>
+</div>
+</div>
+`;
+}).join('');
+}
 }
 
-function renderCustomerAndAdmin() {
-document.getElementById('cust-service').innerHTML = appState.services
-.map(s => `<option value="${s.name}">${s.name} — ₹${s.price}</option>`).join('');
-
-document.getElementById('cust-stylist').innerHTML = appState.staff
-.map(s => `<option value="${s.name}">${s.name}</option>`).join('');
-
-document.getElementById('customer-live-queue').innerHTML = appState.bookings
-.filter(b => b.status !== 'Cancelled')
-.map((b, i) => `
-<div class="bg-zinc-900 border border-zinc-800 rounded-xl p-3 flex items-center justify-between">
-<div>
-<div class="text-xs font-bold text-amber-400">#${i + 1} • ${b.customerName}</div>
-<div class="text-xs text-zinc-300">${b.service} (${b.stylist})</div>
-</div>
-<span class="text-xs font-semibold text-zinc-200">${b.status}</span>
-</div>
-`).join('');
-
-document.getElementById('admin-staff-list').innerHTML = appState.staff
-.map(s => `
-<div class="bg-zinc-900 border border-zinc-800 rounded-xl p-3 flex items-center justify-between">
-<div>
-<div class="text-sm font-bold text-white">${s.name}</div>
-<div class="text-xs text-zinc-400">${s.code}</div>
-</div>
-<span class="text-xs font-bold text-amber-400">${s.share}% Share</span>
-</div>
-`).join('');
+// =====================================================================
+// 6. SUPER ADMIN ACTIONS & RENDERING
+// =====================================================================
+function setPlanTier(tier) {
+state.saasConfig.planTier = tier;
+if (tier === 'basic') {
+state.saasConfig.analyticsEnabled = false;
+state.saasConfig.maxStylists = 2;
+state.saasConfig.onlineBookingEnabled = true;
+state.saasConfig.isActive = true;
+} else {
+state.saasConfig.analyticsEnabled = true;
+state.saasConfig.maxStylists = 3;
+state.saasConfig.onlineBookingEnabled = true;
+state.saasConfig.isActive = true;
 }
-
-document.getElementById('customer-booking-form').addEventListener('submit', (e) => {
-e.preventDefault();
-const name = document.getElementById('cust-name').value.trim();
-const phone = document.getElementById('cust-phone').value.trim();
-const serviceName = document.getElementById('cust-service').value;
-const stylist = document.getElementById('cust-stylist').value;
-const matchedService = appState.services.find(s => s.name === serviceName);
-const amount = matchedService ? matchedService.price : 250;
-
-appState.bookings.unshift({
-id: 'BK-' + (100 + appState.bookings.length + 1),
-customerName: name,
-service: serviceName,
-stylist,
-slot: 'Live Queue',
-phone,
-time: getNowTimeStr(),
-amount,
-status: 'Pending',
-date: getTodayDateStr()
-});
-
-saveData();
-e.target.reset();
+saveState();
+showToast(`Applied ${tier.toUpperCase()} SaaS plan rules to buyer.`, 'success');
 renderAll();
-alert('Booking request sent to Salon Owner!');
-});
+}
 
-function downloadOwnerExcel() {
-const summaries = computeEmployeeSummary();
-const dateStr = getTodayDateStr();
-const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+function updateSaaSConfig() {
+state.saasConfig.isActive = document.getElementById('toggle-subscription').checked;
+state.saasConfig.analyticsEnabled = document.getElementById('toggle-analytics').checked;
+state.saasConfig.onlineBookingEnabled = document.getElementById('toggle-online-booking').checked;
+state.saasConfig.maxStylists = parseInt(document.getElementById('select-max-stylists').value, 10);
 
-const rows = [
-['BLADE & CROWN - DAILY EMPLOYEE EARNING REPORT'].map(esc).join(','),
-['Date', dateStr, 'Export Time', getNowTimeStr()].map(esc).join(','),
-'',
-['Employee Name', 'Staff ID', 'Share %', 'Completed Cuts', 'Daily Earning (INR)'].map(esc).join(',')
+saveState();
+showToast('SaaS access permissions updated live.', 'success');
+renderAll();
+}
+
+function renderAdminView() {
+document.getElementById('toggle-subscription').checked = state.saasConfig.isActive;
+document.getElementById('toggle-analytics').checked = state.saasConfig.analyticsEnabled;
+document.getElementById('toggle-online-booking').checked = state.saasConfig.onlineBookingEnabled;
+document.getElementById('select-max-stylists').value = String(state.saasConfig.maxStylists);
+
+const basicBtn = document.getElementById('btn-plan-basic');
+const proBtn = document.getElementById('btn-plan-pro');
+if (state.saasConfig.planTier === 'basic') {
+basicBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold border transition bg-gold-500 text-charcoal-950 border-gold-500';
+proBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold border transition bg-charcoal-950 text-zinc-300 border-zinc-700 hover:border-zinc-500';
+} else {
+proBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold border transition bg-gold-500 text-charcoal-950 border-gold-500';
+basicBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold border transition bg-charcoal-950 text-zinc-300 border-zinc-700 hover:border-zinc-500';
+}
+
+const summaryEl = document.getElementById('admin-entitlement-summary');
+const items = [
+{
+label: 'Subscription',
+val: state.saasConfig.isActive ? 'ACTIVE' : 'SUSPENDED',
+ok: state.saasConfig.isActive
+},
+{
+label: 'Employee Earnings',
+val: state.saasConfig.analyticsEnabled ? 'UNLOCKED' : 'LOCKED',
+ok: state.saasConfig.analyticsEnabled
+},
+{
+label: 'Live Bookings',
+val: state.saasConfig.onlineBookingEnabled ? 'ENABLED' : 'PAUSED',
+ok: state.saasConfig.onlineBookingEnabled
+},
+{
+label: 'Stylist Seat Cap',
+val: `${state.saasConfig.maxStylists} MAX`,
+ok: true
+}
 ];
 
-let grandEarning = 0;
-let grandCuts = 0;
-summaries.forEach(emp => {
-grandEarning += emp.totalEarnings;
-grandCuts += emp.totalCuts;
-rows.push([emp.name, emp.code, `${emp.share}%`, emp.totalCuts, emp.totalEarnings].map(esc).join(','));
+summaryEl.innerHTML = items.map(item => `
+<div class="p-3.5 rounded-xl bg-charcoal-950 border border-zinc-800 flex items-center justify-between">
+<span class="text-zinc-400">${item.label}</span>
+<span class="font-bold ${item.ok ? 'text-emerald-400' : 'text-red-400'}">${item.val}</span>
+</div>
+`).join('');
+}
+
+// =====================================================================
+// 7. LOCAL STORAGE PERSISTENCE & INITIAL BOOT
+// =====================================================================
+function saveState() {
+try {
+localStorage.setItem('bladeCrownSalonStateV2', JSON.stringify({
+saasConfig: state.saasConfig,
+stylists: state.stylists,
+bookings: state.bookings,
+unlockedRoles: state.unlockedRoles
+}));
+} catch (err) {
+console.warn('Could not save state:', err);
+}
+}
+
+function loadState() {
+try {
+const raw = localStorage.getItem('bladeCrownSalonStateV2');
+if (!raw) return;
+const parsed = JSON.parse(raw);
+if (parsed.saasConfig) state.saasConfig = { ...state.saasConfig, ...parsed.saasConfig };
+if (Array.isArray(parsed.stylists) && parsed.stylists.length) state.stylists = parsed.stylists;
+if (Array.isArray(parsed.bookings)) state.bookings = parsed.bookings;
+if (parsed.unlockedRoles) state.unlockedRoles = { ...state.unlockedRoles, ...parsed.unlockedRoles };
+} catch (err) {
+console.warn('Could not load state:', err);
+}
+}
+
+function renderAll() {
+updateLockIndicators();
+renderCustomerView();
+renderOwnerView();
+renderAdminView();
+lucide.createIcons();
+}
+function formatSalonDateTime(d = new Date()) {
+const datePart = d.toLocaleDateString('en-IN', {
+weekday: 'short',
+day: '2-digit',
+month: 'short',
+year: 'numeric'
+});
+const timePart = d.toLocaleTimeString('en-IN', {
+hour: '2-digit',
+minute: '2-digit',
+second: '2-digit',
+hour12: true
+});
+return { datePart, timePart, full: `${datePart} • ${timePart}` };
+}
+
+function startSalonLiveClock() {
+const el = document.getElementById('salonLiveClock');
+if (!el) return;
+const update = () => {
+const { full } = formatSalonDateTime(new Date());
+el.textContent = full;
+};
+update();
+setInterval(update, 1000);
+}
+
+function getEmployeeDailyEarningsRows() {
+const stylists = (typeof state !== 'undefined' && Array.isArray(state.stylists)) ? state.stylists : [];
+const bookings = (typeof state !== 'undefined' && Array.isArray(state.bookings)) ? state.bookings : [];
+
+const map = {};
+stylists.forEach((st) => {
+const name = st.name || st;
+map[name] = {
+Employee_Name: name,
+Share_Percent: st.share ?? '',
+Total_Bookings: 0,
+Completed_Services: 0,
+Pending_Or_Active: 0,
+Completed_Earning_INR: 0,
+Total_Booked_Value_INR: 0
+};
 });
 
-rows.push(['TOTAL', '', '', grandCuts, grandEarning].map(esc).join(','));
-rows.push('');
-rows.push(['Booking ID', 'Customer', 'Phone', 'Service', 'Stylist', 'Time', 'Status', 'Amount (INR)'].map(esc).join(','));
-
-appState.bookings.forEach(b => {
-rows.push([b.id, b.customerName, b.phone, b.service, b.stylist, b.time, b.status, b.amount].map(esc).join(','));
+bookings.forEach((b) => {
+if (!b || b.status === 'Cancelled' || b.status === 'Declined') return;
+const empName = b.stylist || b.employee || 'Unassigned';
+if (!map[empName]) {
+map[empName] = {
+Employee_Name: empName,
+Share_Percent: '',
+Total_Bookings: 0,
+Completed_Services: 0,
+Pending_Or_Active: 0,
+Completed_Earning_INR: 0,
+Total_Booked_Value_INR: 0
+};
+}
+const amt = Number(b.amount ?? b.price ?? b.total ?? 0) || 0;
+map[empName].Total_Bookings += 1;
+map[empName].Total_Booked_Value_INR += amt;
+if (b.status === 'Completed' || b.status === 'Done') {
+map[empName].Completed_Services += 1;
+map[empName].Completed_Earning_INR += amt;
+} else {
+map[empName].Pending_Or_Active += 1;
+}
 });
 
-const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+return Object.values(map);
+}
+
+function exportOwnerEmployeeEarningsExcel() {
+const rows = getEmployeeDailyEarningsRows();
+if (!rows.length) {
+alert('Export karne ke liye employee earning data nahi mila.');
+return;
+}
+
+const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+const headers = Object.keys(rows[0]);
+const { datePart, timePart } = formatSalonDateTime(new Date());
+
+const totals = {
+Employee_Name: 'TOTAL',
+Share_Percent: '',
+Total_Bookings: rows.reduce((s, r) => s + r.Total_Bookings, 0),
+Completed_Services: rows.reduce((s, r) => s + r.Completed_Services, 0),
+Pending_Or_Active: rows.reduce((s, r) => s + r.Pending_Or_Active, 0),
+Completed_Earning_INR: rows.reduce((s, r) => s + r.Completed_Earning_INR, 0),
+Total_Booked_Value_INR: rows.reduce((s, r) => s + r.Total_Booked_Value_INR, 0)
+};
+
+const csvLines = [
+['BLADE & CROWN - EMPLOYEE WISE DAILY EARNING REPORT'].map(esc).join(','),
+['Generated Date', datePart, 'Generated Time', timePart].map(esc).join(','),
+'',
+headers.map(esc).join(','),
+...rows.map((r) => headers.map((h) => esc(r[h])).join(',')),
+headers.map((h) => esc(totals[h])).join(',')
+];
+
+const isoDate = new Date().toISOString().split('T')[0];
+const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
 const url = URL.createObjectURL(blob);
 const a = document.createElement('a');
 a.href = url;
-a.download = `Blade_Crown_Employee_Earnings_${dateStr}.csv`;
+a.download = `Blade_Crown_Employee_Earnings_${isoDate}.csv`;
 document.body.appendChild(a);
 a.click();
 document.body.removeChild(a);
 URL.revokeObjectURL(url);
 }
-
-function renderAll() {
-renderOwnerSection();
-renderCustomerAndAdmin();
-lucide.createIcons();
-}
-
 window.addEventListener('DOMContentLoaded', () => {
-loadData();
-startDateTimeTicker();
-switchRole(appState.activeRole || 'owner');
+loadState();
+switchRole('customer');
+startSalonLiveClock();
 });
 </script>
 </body>
