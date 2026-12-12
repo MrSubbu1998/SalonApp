@@ -1623,11 +1623,7 @@ function addNewStylistFromAdmin(stylistName, sharePercent = 35) {
 
   if (state.stylists.length >= seatLimit) {
     if (typeof showToast === 'function') {
-      showToast(
-        Seat limit reached (${state.stylists.
-		length}/${seatLimit}). Increase seat limit up to ${MAX_ALLOWED_STYLIST_SEATS} first.,
-        'warning'
-      );
+      showToast(`Seat limit reached (${state.stylists.length}/${seatLimit}). Increase seat limit up to ${MAX_ALLOWED_STYLIST_SEATS} first., 'warning');
     }
     return;
   }
