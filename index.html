@@ -1116,13 +1116,23 @@ renderAll();
 }
 
 function resetDemoData() {
-const keepUnlocked = { ...state.unlockedRoles };
-state = createDefaultState();
-state.unlockedRoles = keepUnlocked;
-state.currentRole = 'owner';
-saveState();
-showToast('Demo data reset for a fresh salon day.', 'info');
-renderAll();
+  const keepUnlocked = state && state.unlockedRoles ? { ...state.unlockedRoles } : {};
+
+  try {
+    Object.keys(localStorage).forEach((key) => {
+      if (key.toLowerCase().includes('blade')  key.toLowerCase().includes('crown')  key.toLowerCase().includes('salon')) {
+        localStorage.removeItem(key);
+      }
+    });
+  } catch (e) {}
+
+  state = createDefaultState();
+  state.unlockedRoles = keepUnlocked;
+  state.currentRole = 'owner';
+
+  saveState();
+  renderAll();
+  showToast('Demo data reset for a fresh salon day.', 'info');
 }
 
 function renderOwnerView() {
