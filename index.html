@@ -1116,13 +1116,38 @@ renderAll();
 }
 
 function resetDemoData() {
-const keepUnlocked = { ...state.unlockedRoles };
-state = createDefaultState();
-state.unlockedRoles = keepUnlocked;
-state.currentRole = 'owner';
-saveState();
-showToast('Demo data reset for a fresh salon day.', 'info');
-renderAll();
+  const keepUnlocked =
+    typeof state !== 'undefined' && state && state.unlockedRoles
+      ? { ...state.unlockedRoles }
+      : {};
+
+  try {
+    Object.keys(localStorage).forEach((key) => {
+      const k = key.toLowerCase();
+      if (
+        k.includes('blade') ||
+        k.includes('crown') ||
+        k.includes('salon') ||
+        k.includes('cutqueue')
+      ) {
+        localStorage.removeItem(key);
+      }
+    });
+  } catch (err) {
+    console.warn('localStorage cleanup skipped:', err);
+  }
+
+  if (typeof createDefaultState === 'function') {
+    state = createDefaultState();
+  }
+  state.unlockedRoles = keepUnlocked;
+  state.currentRole = 'owner';
+
+  if (typeof saveState === 'function') saveState();
+  if (typeof renderAll === 'function') renderAll();
+  if (typeof showToast === 'function') {
+    showToast('Demo data reset for a fresh salon day.', 'info');
+  }
 }
 
 function renderOwnerView() {
