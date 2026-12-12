@@ -1651,10 +1651,7 @@ function addNewStylistFromAdmin(stylistName, sharePercent = 35) {
   syncAdminSeatDropdown();
 
   if (typeof showToast === 'function') {
-    showToast(
-      Stylist "${cleanName}" added (${state.stylists.length}/${seatLimit} seats used).,
-      'success'
-    );
+    showToast(`Stylist "${cleanName}" added (${state.stylists.length}/${seatLimit} seats used).,'success');
   }
 }
 
