@@ -1577,7 +1577,6 @@ function setSalonSeatLimit(newLimit) {
     1,
     Math.min(MAX_ALLOWED_STYLIST_SEATS, Math.floor(parsed))
   );
-
   state.saasConfig = {
     planTier: 'pro',
     seatLimit: 3,
@@ -1591,7 +1590,10 @@ function setSalonSeatLimit(newLimit) {
   syncAdminSeatDropdown();
 
   if (typeof showToast === 'function') {
-    showToast(`Stylist seat limit updated to ${clampedLimit} (Max ${MAX_ALLOWED_STYLIST_SEATS}).', 'success');
+  
+    showToast(`Stylist seat limit updated to ${clampedLimit} (Max ${MAX_ALLOWED_STYLIST_SEATS}).`, 'success');
+  }
+} 
 
 function addNewStylistFromAdmin(stylistName, sharePercent = 35) {
   if (typeof state === 'undefined' || !state) return;
@@ -1614,6 +1616,7 @@ function addNewStylistFromAdmin(stylistName, sharePercent = 35) {
     isActive: true,
     ...(state.saasConfig || {})
   };
+
 
   const seatLimit = Math.min(
     MAX_ALLOWED_STYLIST_SEATS,
