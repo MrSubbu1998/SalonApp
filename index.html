@@ -1557,16 +1557,6 @@ startSalonLiveClock();
 });
 const MAX_ALLOWED_STYLIST_SEATS = 10;
 
-function syncAdminSeatDropdown() {
-  const selectEl = document.getElementById('admin-seat-limit-select');
- if (!selectEl ||typeof state === 'undefined' ||!state) return;
-  const currentLimit = Math.min(
-    MAX_ALLOWED_STYLIST_SEATS,
-    Math.max(1, Number(state.saasConfig?.seatLimit || 3))
-  );
-  selectEl.value = String(currentLimit);
-}
-
 const MAX_ALLOWED_STYLIST_SEATS = 10;
 
 function syncAdminSeatDropdown() {
@@ -1697,3 +1687,4 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 </body>
 </html>
+
