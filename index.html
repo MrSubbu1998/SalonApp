@@ -1622,11 +1622,11 @@ function addNewStylistFromAdmin(stylistName, sharePercent = 35) {
     MAX_ALLOWED_STYLIST_SEATS,
     Math.max(1, Number(state.saasConfig.seatLimit || 3))
   );
-  state.saasConfig.seatLimit = seatLimit;
+    state.saasConfig.seatLimit = seatLimit;
 
   if (state.stylists.length >= seatLimit) {
     if (typeof showToast === 'function') {
-      showToast(`Seat limit reached (${state.stylists.length}/${seatLimit}). Increase seat limit up to ${MAX_ALLOWED_STYLIST_SEATS} first., 'warning');
+      showToast(`Seat limit reached (${state.stylists.length}/${seatLimit}). Increase seat limit up to ${MAX_ALLOWED_STYLIST_SEATS} first.`, 'warning');
     }
     return;
   }
@@ -1634,7 +1634,7 @@ function addNewStylistFromAdmin(stylistName, sharePercent = 35) {
   const parsedShare = Math.max(10, Math.min(80, Number(sharePercent) || 35));
 
   state.stylists.push({
-    id: sty-${Date.now()},
+    id: `sty-${Date.now()}`,
     name: cleanName,
     role: 'Senior Grooming Stylist',
     sharePercent: parsedShare,
@@ -1650,14 +1650,10 @@ function addNewStylistFromAdmin(stylistName, sharePercent = 35) {
   syncAdminSeatDropdown();
 
   if (typeof showToast === 'function') {
-    showToast(`Stylist "${cleanName}" added (${state.stylists.length}/${seatLimit} seats used).,'success');
+    showToast(`Stylist "${cleanName}" added (${state.stylists.length}/${seatLimit} seats used).`, 'success');
   }
 }
 
-function handleAdminAddStylistForm(
-  inputId = 'admin-new-stylist-name',
-  shareId = 'admin-new-stylist-share'
-) {
   const nameInput = document.getElementById(inputId);
   const shareInput = document.getElementById(shareId);
 
