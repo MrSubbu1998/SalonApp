@@ -1569,45 +1569,78 @@ return Object.values(map);
 }
 
 function exportOwnerEmployeeEarningsExcel() {
-const rows = getEmployeeDailyEarningsRows();
-if (!rows.length) {
-alert('Export karne ke liye employee earning data nahi mila.');
-return;
-}
+  const todayStr = new Date().toLocaleDateString('en-CA');
+  const currentMonthPrefix = todayStr.slice(0, 7);
 
-const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-const headers = Object.keys(rows[0]);
-const { datePart, timePart } = formatSalonDateTime(new Date());
+  let history = JSON.parse(localStorage.getItem('salon_monthly_history') || '[]');
 
-const totals = {
-Employee_Name: 'TOTAL',
-Share_Percent: '',
-Total_Bookings: rows.reduce((s, r) => s + r.Total_Bookings, 0),
-Completed_Services: rows.reduce((s, r) => s + r.Completed_Services, 0),
-Pending_Or_Active: rows.reduce((s, r) => s + r.Pending_Or_Active, 0),
-Completed_Earning_INR: rows.reduce((s, r) => s + r.Completed_Earning_INR, 0),
-Total_Booked_Value_INR: rows.reduce((s, r) => s + r.Total_Booked_Value_INR, 0)
-};
+  const bookings = (typeof state !== 'undefined' && Array.isArray(state.bookings)) ? state.bookings : [];
+  let todayCompletedCuts = 0;
+  let todayEarning = 0;
 
-const csvLines = [
-['BLADE & CROWN - EMPLOYEE WISE DAILY EARNING REPORT'].map(esc).join(','),
-['Generated Date', datePart, 'Generated Time', timePart].map(esc).join(','),
-'',
-headers.map(esc).join(','),
-...rows.map((r) => headers.map((h) => esc(r[h])).join(',')),
-headers.map((h) => esc(totals[h])).join(',')
-];
+  bookings.forEach(b => {
+    const amt = Number(b.amount ?? b.price ?? b.total ?? 0) || 0;
+    if (b.status === 'Completed' || b.status === 'Done' || b.status === 'completed') {
+      todayCompletedCuts += 1;
+      todayEarning += amt;
+    }
+  });
 
-const isoDate = new Date().toISOString().split('T')[0];
-const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-const url = URL.createObjectURL(blob);
-const a = document.createElement('a');
-a.href = url;
-a.download = `Blade_Crown_Employee_Earnings_${isoDate}.csv`;
-document.body.appendChild(a);
-a.click();
-document.body.removeChild(a);
-URL.revokeObjectURL(url);
+  history = history.filter(item => item.date !== todayStr);
+  history.push({
+    date: todayStr,
+    totalBookings: bookings.length,
+    completedCuts: todayCompletedCuts,
+    totalEarning: todayEarning
+  });
+
+  const monthRecords = history
+    .filter(item => item.date && item.date.startsWith(currentMonthPrefix))
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  let grandTotalBookings = 0;
+  let grandTotalCuts = 0;
+  let grandTotalEarning = 0;
+
+  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const { datePart, timePart } = formatSalonDateTime(new Date());
+
+  const csvLines = [
+    ['BLADE & CROWN - MONTHLY DATE-WISE EARNING REPORT'].map(esc).join(','),
+    ['Month', currentMonthPrefix, 'Generated Date', datePart, 'Time', timePart].map(esc).join(','),
+    '',
+    ['Date', 'Total Bookings', 'Completed Cuts', 'Daily Earning (INR)'].map(esc).join(',')
+  ];
+
+  monthRecords.forEach(row => {
+    grandTotalBookings += Number(row.totalBookings || 0);
+    grandTotalCuts += Number(row.completedCuts || 0);
+    grandTotalEarning += Number(row.totalEarning || 0);
+    csvLines.push([
+      row.date,
+      row.totalBookings,
+      row.completedCuts,
+      row.totalEarning
+    ].map(esc).join(','));
+  });
+
+  csvLines.push('');
+  csvLines.push([
+    `TOTAL (${currentMonthPrefix})`,
+    grandTotalBookings,
+    grandTotalCuts,
+    grandTotalEarning
+  ].map(esc).join(','));
+
+  const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `Blade_Crown_Monthly_Report_${currentMonthPrefix}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
 }
 window.addEventListener('DOMContentLoaded', () => {
   loadState();
