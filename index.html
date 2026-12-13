@@ -1581,9 +1581,10 @@ document.body.removeChild(a);
 URL.revokeObjectURL(url);
 }
 window.addEventListener('DOMContentLoaded', () => {
-loadState();
-switchRole('customer');
-startSalonLiveClock();
+  loadState();
+  checkAndResetForNewDay();
+  switchRole('customer');
+  startSalonLiveClock();
 });
 window.MAX_ALLOWED_STYLIST_SEATS = 10;
 
