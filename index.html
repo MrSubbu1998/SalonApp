@@ -1452,15 +1452,45 @@ hour12: true
 return { datePart, timePart, full: `${datePart} • ${timePart}` };
 }
 
+function checkAndResetForNewDay() {
+  const todayStr = new Date().toLocaleDateString('en-CA');
+  const savedDate = localStorage.getItem('salon_active_date');
+
+  if (!savedDate) {
+    localStorage.setItem('salon_active_date', todayStr);
+    return;
+  }
+
+  if (savedDate !== todayStr) {
+    localStorage.setItem('salon_active_date', todayStr);
+    if (typeof state !== 'undefined' && state) {
+      state.bookings = [];
+      if (Array.isArray(state.stylists)) {
+        state.stylists.forEach(s => {
+          s.completedToday = 0;
+          s.earningsToday = 0;
+        });
+      }
+      if (typeof saveState === 'function') saveState();
+      if (typeof renderAll === 'function') renderAll();
+      if (typeof showToast === 'function') {
+        showToast('New day started! Dashboard records have been reset.', 'info');
+      }
+    }
+  }
+}
+
 function startSalonLiveClock() {
-const el = document.getElementById('salonLiveClock');
-if (!el) return;
-const update = () => {
-const { full } = formatSalonDateTime(new Date());
-el.textContent = full;
-};
-update();
-setInterval(update, 1000);
+  const el = document.getElementById('salonLiveClock');
+  const update = () => {
+    if (el) {
+      const { full } = formatSalonDateTime(new Date());
+      el.textContent = full;
+    }
+    checkAndResetForNewDay();
+  };
+  update();
+  setInterval(update, 1000);
 }
 
 function getEmployeeDailyEarningsRows() {
