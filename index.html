@@ -1567,22 +1567,38 @@ function syncAdminSeatDropdown() {
   selectEl.value = String(currentLimit);
 }
 
+const MAX_ALLOWED_STYLIST_SEATS = 10;
+
+function syncAdminSeatDropdown() {
+  const selectEl = document.getElementById('admin-seat-limit-select');
+  const legacySelectEl = document.getElementById('select-max-stylists');
+  const currentLimit = Math.min(
+    MAX_ALLOWED_STYLIST_SEATS,
+    Math.max(1, Number(state?.saasConfig?.maxStylists || state?.saasConfig?.seatLimit || 3))
+  );
+
+  if (selectEl) {
+    selectEl.value = String(currentLimit);
+  }
+  if (legacySelectEl && legacySelectEl.querySelector(`option[value="${currentLimit}"]`)) {
+    legacySelectEl.value = String(currentLimit);
+  }
+}
+
 function setSalonSeatLimit(newLimit) {
   if (typeof state === 'undefined' || !state) return;
 
-  const parsed = Number(newLimit);
-  if (Number.isNaN(parsed)) return;
+  const parsed = parseInt(newLimit, 10) || 3;
+  const clampedLimit = Math.max(1, Math.min(MAX_ALLOWED_STYLIST_SEATS, parsed));
 
-  const clampedLimit = Math.max(
-    1,
-    Math.min(MAX_ALLOWED_STYLIST_SEATS, Math.floor(parsed))
-  );
   state.saasConfig = {
     planTier: 'pro',
-    seatLimit: 3,
     isActive: true,
+    analyticsEnabled: true,
+    onlineBookingEnabled: true,
     ...(state.saasConfig || {}),
-    seatLimit: clampedLimit
+    seatLimit: clampedLimit,
+    maxStylists: clampedLimit
   };
 
   if (typeof saveState === 'function') saveState();
@@ -1590,10 +1606,9 @@ function setSalonSeatLimit(newLimit) {
   syncAdminSeatDropdown();
 
   if (typeof showToast === 'function') {
-  
     showToast(`Stylist seat limit updated to ${clampedLimit} (Max ${MAX_ALLOWED_STYLIST_SEATS}).`, 'success');
   }
-} 
+}
 
 function addNewStylistFromAdmin(stylistName, sharePercent = 35) {
   if (typeof state === 'undefined' || !state) return;
@@ -1612,17 +1627,18 @@ function addNewStylistFromAdmin(stylistName, sharePercent = 35) {
 
   state.saasConfig = {
     planTier: 'pro',
-    seatLimit: 3,
     isActive: true,
+    analyticsEnabled: true,
+    onlineBookingEnabled: true,
     ...(state.saasConfig || {})
   };
 
-
   const seatLimit = Math.min(
     MAX_ALLOWED_STYLIST_SEATS,
-    Math.max(1, Number(state.saasConfig.seatLimit || 3))
+    Math.max(1, Number(state.saasConfig.maxStylists || state.saasConfig.seatLimit || 3))
   );
-    state.saasConfig.seatLimit = seatLimit;
+  state.saasConfig.seatLimit = seatLimit;
+  state.saasConfig.maxStylists = seatLimit;
 
   if (state.stylists.length >= seatLimit) {
     if (typeof showToast === 'function') {
@@ -1637,8 +1653,9 @@ function addNewStylistFromAdmin(stylistName, sharePercent = 35) {
     id: `sty-${Date.now()}`,
     name: cleanName,
     role: 'Senior Grooming Stylist',
+    commissionPct: parsedShare,
     sharePercent: parsedShare,
-    commission: parsedShare,
+    status: 'Available',
     earningsToday: 0,
     cutsToday: 0,
     active: true,
@@ -1649,7 +1666,7 @@ function addNewStylistFromAdmin(stylistName, sharePercent = 35) {
   if (typeof renderAll === 'function') renderAll();
   syncAdminSeatDropdown();
 
-   if (typeof showToast === 'function') {
+  if (typeof showToast === 'function') {
     showToast(`Stylist "${cleanName}" added (${state.stylists.length}/${seatLimit} seats used).`, 'success');
   }
 }
