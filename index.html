@@ -805,14 +805,10 @@ return;
 pendingRoleTarget = role;
 const modal = document.getElementById('access-modal');
 const titleEl = document.getElementById('modal-role-title');
-const hintEl = document.getElementById('access-code-hint');
 const inputEl = document.getElementById('access-code-input');
 const errorEl = document.getElementById('access-error-msg');
 
 titleEl.textContent = role === 'owner' ? 'Salon Owner Login' : 'Super Admin Master Login';
-hintEl.textContent = role === 'owner'
-? 'Demo Owner Code: OWNER2026'
-: 'Demo Super Admin Code: ADMIN2026';
 inputEl.value = '';
 errorEl.classList.add('hidden');
 
