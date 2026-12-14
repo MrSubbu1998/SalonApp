@@ -189,36 +189,52 @@ Unlock Panel
 <!-- VIEW 1: CUSTOMER PORTAL -->
 <!-- ===================================================================== -->
 <section id="view-customer" class="space-y-8">
-<!-- Salon Banner & Live Waiting Status -->
-<div class="glass-panel salon-hero-bg rounded-2xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 border-gold-500/20">
-<div class="space-y-2.5 max-w-2xl">
-<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-medium">
-<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse-subtle"></span>
-<span id="shop-open-status">Grooming Lounge Open • Live Queue Active</span>
-</div>
-<h1 class="text-2xl sm:text-4xl font-serif font-bold text-white tracking-tight">
-Sharp Cuts, Hot Towel Shaves &amp; Zero Guesswork.
-</h1>
-<p class="text-sm sm:text-base text-zinc-400">
-Check the live waiting list, pick your preferred barber or stylist, and book your chair in seconds.
-</p>
-</div>
+<!-- Salon Banner & Live Waiting Status (DARK VISUAL LUXURY) -->
+<div class="relative overflow-hidden rounded-3xl p-6 sm:p-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8 border border-amber-500/30 shadow-[0_20px_50px_rgba(0,0,0,0.85)] bg-zinc-950">
+  
+  
+  <img src="https://unsplash.com" 
+       alt="Luxury Men's Salon" 
+       class="absolute inset-0 w-full h-full object-cover object-center opacity-35 mix-blend-luminosity scale-105 transition-transform duration-700 hover:scale-100" />
+  <div class="absolute inset-0 bg-gradient-to-r from-zinc-950 via-zinc-950/90 to-zinc-950/60"></div>
+  <div class="absolute -top-24 -left-24 w-72 h-72 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
 
-<!-- Live Waiting List Summary Card -->
-<div class="bg-charcoal-950/90 border border-zinc-800 rounded-2xl p-5 min-w-[260px] sm:min-w-[300px] gold-glow">
-<div class="flex items-center justify-between mb-3">
-<span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Live Waiting List</span>
-<i data-lucide="clock" class="w-4 h-4 text-gold-400"></i>
-</div>
-<div class="flex items-baseline gap-3">
-<span id="customer-wait-count" class="text-4xl font-extrabold text-gold-400">3</span>
-<span class="text-sm text-zinc-300 font-medium">people ahead in queue</span>
-</div>
-<div class="mt-3 pt-3 border-t border-zinc-800/80 flex items-center justify-between text-xs">
-<span class="text-zinc-400">Est. Wait Time:</span>
-<span id="customer-wait-time" class="font-bold text-white">~35 mins</span>
-</div>
-</div>
+  <!-- Left Content -->
+  <div class="relative z-10 space-y-3.5 max-w-2xl">
+    <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-zinc-900/90 backdrop-blur-md border border-emerald-500/30 text-emerald-400 text-xs font-semibold shadow-sm">
+      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_#34d399]"></span>
+      <span id="shop-open-status">Grooming Lounge Open • Live Queue Active</span>
+    </div>
+    
+    <h1 class="text-3xl sm:text-5xl font-serif font-bold text-white tracking-tight leading-tight">
+      Sharp Cuts, <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-amber-400 to-amber-600">Hot Towel Shaves</span> &amp; Zero Guesswork.
+    </h1>
+    
+    <p class="text-sm sm:text-base text-zinc-300/90 leading-relaxed max-w-xl">
+      Check the live waiting list, pick your preferred master barber, and reserve your grooming chair in seconds.
+    </p>
+  </div>
+
+  <!-- Live Waiting List Summary Card (Glassmorphism) -->
+  <div class="relative z-10 bg-zinc-900/75 backdrop-blur-xl border border-amber-500/30 rounded-2xl p-6 min-w-[270px] sm:min-w-[310px] shadow-[0_0_30px_rgba(245,158,11,0.12)]">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs font-bold uppercase tracking-widest text-amber-400/90">Live Waiting List</span>
+      <div class="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center">
+        <i data-lucide="clock" class="w-4 h-4 text-amber-400"></i>
+      </div>
+    </div>
+    
+    <div class="flex items-baseline gap-3 my-1">
+      <span id="customer-wait-count" class="text-5xl font-extrabold text-white tracking-tight">3</span>
+      <span class="text-sm text-zinc-300 font-medium">people ahead in queue</span>
+    </div>
+    
+    <div class="mt-4 pt-3.5 border-t border-zinc-800/90 flex items-center justify-between text-xs">
+      <span class="text-zinc-400">Est. Wait Time:</span>
+      <span id="customer-wait-time" class="font-bold text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-md border border-amber-500/20">~35 mins</span>
+    </div>
+  </div>
+
 </div>
 
 <!-- Booking Disabled Banner (Controlled by Super Admin) -->
